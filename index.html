@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sete cidades, 2.310 anos</title>
+<meta name="theme-color" content="#0d1420">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Maquetes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png" type="image/png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+
+<style>
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{background:#0d1420;color:#e8e0cc;font-family:Georgia,'Times New Roman',serif;
+       min-height:100vh;padding:48px 20px 56px}
+  .wrap{max-width:760px;margin:0 auto}
+  .kicker{text-align:center;letter-spacing:.35em;font-size:12px;color:#c9a45c;
+          text-transform:uppercase;margin-bottom:14px}
+  h1{text-align:center;font-size:clamp(30px,6vw,46px);font-weight:normal;color:#f2e7c9;line-height:1.15}
+  .sub{text-align:center;font-style:italic;color:#a9b2c3;margin:14px auto 8px;max-width:560px;line-height:1.55}
+  .rule{width:120px;height:1px;background:#c9a45c;margin:28px auto 36px;opacity:.7}
+  .linha{position:relative;margin-left:118px;border-left:1px solid #3a465e;padding:4px 0}
+  .cidade{position:relative;padding:16px 0 16px 34px}
+  .cidade::before{content:"";position:absolute;left:-6px;top:26px;width:11px;height:11px;
+                  border-radius:50%;background:#0d1420;border:2px solid #c9a45c}
+  .ano{position:absolute;left:-118px;top:20px;width:96px;text-align:right;
+       color:#c9a45c;font-size:17px;white-space:nowrap}
+  .nome{font-size:24px;color:#f2e7c9}
+  .detalhe{color:#a9b2c3;font-style:italic;margin-top:3px;line-height:1.5}
+  footer{text-align:center;color:#7d879c;font-style:italic;margin-top:40px;line-height:1.6}
+  @media(max-width:560px){
+    .linha{margin-left:86px}
+    .ano{left:-86px;width:66px;font-size:14px}
+    .cidade{padding-left:24px}
+    .nome{font-size:20px}
+  }
+
+  a.cidade{display:block;color:inherit;text-decoration:none;-webkit-tap-highlight-color:transparent}
+  a.cidade:active .nome,a.cidade.abrindo .nome{color:#c9a45c}
+  a.cidade:focus-visible{outline:2px solid #c9a45c;outline-offset:2px;border-radius:6px}
+  @media(hover:hover){a.cidade:hover .nome{color:#c9a45c}}
+  .apoio{text-align:center;margin-top:26px;color:#7d879c;font-style:italic;line-height:1.6;font-size:15px}
+  .apoio p{margin:6px auto 0;max-width:460px}
+  .instalar{margin-top:14px;min-height:46px;padding:0 22px;border:1px solid #c9a45c;border-radius:8px;
+            background:transparent;color:#f2e7c9;font:inherit;font-style:normal;font-size:16px;cursor:pointer}
+  .instalar:active{background:rgba(201,164,92,.18)}
+  .instalar:focus-visible{outline:2px solid #f2e7c9;outline-offset:3px}
+  [hidden]{display:none !important}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="kicker">A coleção</div>
+  <h1>Sete cidades, 2.310 anos</h1>
+  <p class="sub">Da Atenas de Péricles ao Rio do Segundo Reinado — cada uma viva,
+  com gente circulando, ritmos do dia e o seu próprio Caminhar.</p>
+  <div class="rule"></div>
+
+  <div class="linha">
+    <a class="cidade" href="cidades/atenas.html">
+      <div class="ano">431 a.C.</div>
+      <div class="nome">Atenas Clássica</div>
+      <div class="detalhe">Era de Péricles — Acrópole, Ágora, Pnyx e o Pireu ligado pelas Longas Muralhas.</div>
+    </a>
+    <a class="cidade" href="cidades/roma.html">
+      <div class="ano">117 d.C.</div>
+      <div class="nome">Roma Aeterna</div>
+      <div class="detalhe">Reinado de Trajano — sete colinas, Fórum de Trajano e o Tibre vivo.</div>
+    </a>
+    <a class="cidade" href="cidades/cordoba.html">
+      <div class="ano">c. 970</div>
+      <div class="nome">Córdoba Califal</div>
+      <div class="detalhe">Apogeu de Al-Hakam II — a Grande Mesquita hipostila e Madīnat al-Zahrā.</div>
+    </a>
+    <a class="cidade" href="cidades/tenochtitlan.html">
+      <div class="ano">1519</div>
+      <div class="nome">Tenochtitlán</div>
+      <div class="detalhe">Governo de Motecuhzoma II — a metrópole lacustre das chinampas e dos canais.</div>
+    </a>
+    <a class="cidade" href="cidades/constantinopla.html">
+      <div class="ano">c. 1560</div>
+      <div class="nome">Constantinopla Otomana</div>
+      <div class="detalhe">Solimão e Mimar Sinan — o Grande Bazar, Eyüp e os três mares.</div>
+    </a>
+    <a class="cidade" href="cidades/paris.html">
+      <div class="ano">1680</div>
+      <div class="nome">Paris Éternelle</div>
+      <div class="detalhe">Reinado de Luís XIV — o Sena, as ilhas e os bairros em volta.</div>
+    </a>
+    <a class="cidade" href="cidades/rio.html">
+      <div class="ano">1880</div>
+      <div class="nome">Urbs Fluminensis</div>
+      <div class="detalhe">Rio imperial do Segundo Reinado — bondes, cais e bairros vivos.</div>
+    </a>
+  </div>
+
+  <footer>Sete maquetes, sete sociedades — e nenhuma delas parada no tempo.</footer>
+
+  <div class="apoio" aria-live="polite">
+    <div id="estado">Verificando o que já está no aparelho…</div>
+    <button class="instalar" id="instalar" type="button" hidden>Instalar no aparelho</button>
+    <p id="dica" hidden></p>
+  </div>
+
+</div>
+<script>
+(function () {
+  'use strict';
+  var ua = navigator.userAgent;
+  var instalado = (window.matchMedia && matchMedia('(display-mode: standalone)').matches) || navigator.standalone === true;
+  var ios = /iPad|iPhone|iPod/.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  var safari = ios && /Safari/.test(ua) && !/CriOS|FxiOS|EdgiOS|OPiOS/.test(ua);
+  var elEstado = document.getElementById('estado');
+  var btn = document.getElementById('instalar');
+  var dica = document.getElementById('dica');
+
+  document.querySelectorAll('a.cidade').forEach(function (a) {
+    a.addEventListener('click', function () {
+      a.classList.add('abrindo');
+      elEstado.textContent = 'Abrindo… cidades grandes levam alguns segundos.';
+    });
+  });
+  window.addEventListener('pageshow', function (e) {
+    if (e.persisted) document.querySelectorAll('a.cidade.abrindo').forEach(function (a) { a.classList.remove('abrindo'); });
+  });
+
+  var pedido = null;
+  window.addEventListener('beforeinstallprompt', function (e) {
+    e.preventDefault(); pedido = e;
+    if (!instalado) { btn.hidden = false; dica.hidden = true; }
+  });
+  btn.addEventListener('click', function () {
+    if (!pedido) return;
+    pedido.prompt();
+    pedido.userChoice.finally(function () { pedido = null; btn.hidden = true; });
+  });
+  window.addEventListener('appinstalled', function () { btn.hidden = true; dica.hidden = true; });
+
+  if (!instalado) {
+    if (ios && safari) {
+      dica.textContent = 'Para instalar no iPhone, toque em Compartilhar e depois em Adicionar à Tela de Início.';
+      dica.hidden = false;
+    } else if (ios) {
+      dica.textContent = 'Para instalar no iPhone, abra este endereço no Safari.';
+      dica.hidden = false;
+    } else {
+      setTimeout(function () {
+        if (btn.hidden) {
+          dica.textContent = 'Para instalar, abra o menu do navegador e toque em Instalar app ou Adicionar à tela inicial.';
+          dica.hidden = false;
+        }
+      }, 2500);
+    }
+  }
+
+  if (!('serviceWorker' in navigator) || !('caches' in window)) {
+    elEstado.textContent = 'Este navegador não guarda os arquivos para uso sem internet.';
+    return;
+  }
+  var hrefs = Array.prototype.map.call(document.querySelectorAll('a.cidade'), function (a) { return a.getAttribute('href'); });
+  var tentativas = 0;
+  function verificar() {
+    Promise.all(hrefs.map(function (h) { return caches.match(h); })).then(function (r) {
+      if (r.every(Boolean)) { elEstado.textContent = 'Pronto para usar sem internet.'; return; }
+      tentativas++;
+      if (tentativas > 80) { elEstado.textContent = 'Algumas cidades ainda não foram baixadas. Abra o app com internet e aguarde.'; return; }
+      elEstado.textContent = 'Baixando as cidades para usar sem internet…';
+      setTimeout(verificar, 1500);
+    }).catch(function () { elEstado.textContent = 'Não foi possível verificar os arquivos guardados.'; });
+  }
+  navigator.serviceWorker.register('sw.js').then(verificar).catch(function () {
+    elEstado.textContent = 'Não foi possível preparar o uso sem internet neste endereço.';
+  });
+})();
+</script>
+</body>
+</html>
