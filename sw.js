@@ -1,6 +1,6 @@
 /* Service worker das Maquetes Vivas.
-   v6: atualiza o botão compacto de retorno ao Atlas em todas as cidades. */
-const VERSAO = 'v6';
+   v7: atualiza a aba compacta de retorno ao Atlas. */
+const VERSAO = 'v7';
 const CACHE = 'maquetes-' + VERSAO;
 
 const NUCLEO = [
