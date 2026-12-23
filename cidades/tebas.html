@@ -1966,5 +1966,6 @@ document.addEventListener('click',e=>{ if(!e.target.closest('button'))return;
   setTimeout(()=>{const clean=[...document.querySelectorAll('button')].some(b=>b.textContent.includes('Mostrar Controles')&&b.getClientRects().length>0 && getComputedStyle(b).visibility!=='hidden' && getComputedStyle(b).opacity!=='0');
     ['tools','btn-cutaway','tourbar'].forEach(id=>{const el=document.getElementById(id);if(el)el.style.visibility=clean?'hidden':'';});},50);},true);
 </script>
+<script src="../lib/voltar.js"></script>
 </body>
 </html>

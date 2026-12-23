@@ -6143,5 +6143,6 @@ var r=e.getBoundingClientRect();if(!r.width)return;var vis=Math.min(r.right,inne
 if(vis<r.width*.4)return;var dx=r.left<0?6-r.left:r.right>innerWidth?innerWidth-6-r.right:0;
 if(Math.abs(dx)>2){var cur=parseFloat(e.style.translate)||0;e.style.translate=(cur+dx)+"px";}});}
 setInterval(fix,400);addEventListener("orientationchange",function(){document.querySelectorAll(S).forEach(function(e){e.style.translate="";});setTimeout(function(){dispatchEvent(new Event("resize"));},300);});})();</script>
+<script src="../lib/voltar.js"></script>
 </body>
 </html>
