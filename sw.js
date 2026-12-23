@@ -2,7 +2,7 @@
    - Guarda todos os arquivos no aparelho na primeira visita (uso sem internet).
    - Depois serve do cache na hora e atualiza em segundo plano (as mudanças aparecem na abertura seguinte).
    Ao trocar os arquivos das cidades, aumente VERSAO para forçar um novo download completo. */
-const VERSAO = 'v3';
+const VERSAO = 'v4';
 const CACHE = 'maquetes-' + VERSAO;
 
 const NUCLEO = [
@@ -22,7 +22,7 @@ const NUCLEO = [
   'lib/fonts/eb-garamond-latin-wght-italic.woff2', 'lib/fonts/eb-garamond-latin-ext-wght-italic.woff2'
 ];
 const CIDADES = [
-  'cidades/atenas.html', 'cidades/jerusalem.html', 'cidades/roma.html',
+  'cidades/atenas.html', 'cidades/jerusalem.html', 'cidades/tebas.html', 'cidades/roma.html',
   'cidades/cordoba.html', 'cidades/tenochtitlan.html',
   'cidades/constantinopla.html', 'cidades/paris.html', 'cidades/rio.html'
 ];
@@ -36,8 +36,8 @@ async function guardar(cache, url) {
 self.addEventListener('install', (event) => {
   event.waitUntil((async () => {
     const cache = await caches.open(CACHE);
-    await Promise.all(NUCLEO.map((u) => guardar(cache, u)));      // essencial: se falhar, tenta de novo depois
-    await Promise.allSettled(CIDADES.map((u) => guardar(cache, u))); // cidades: o que falhar entra no cache ao ser aberto
+    await Promise.all(NUCLEO.map((u) => guardar(cache, u)));
+    await Promise.allSettled(CIDADES.map((u) => guardar(cache, u)));
     await self.skipWaiting();
   })());
 });
