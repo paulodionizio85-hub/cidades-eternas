@@ -1,0 +1,2814 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>Hierosolyma Aeterna 3.5 — Jerusalém no Tempo do Segundo Templo (c. 30 d.C.)</title>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;800&family=Cormorant+Garamond:ital,wght@1,500;1,600&family=Inter:wght@400;500;600&display=swap');
+
+    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; user-select: none; }
+    html, body {
+      width: 100%; height: 100%; overflow: hidden;
+      background: #1b1611; color: #f6ede0; font-family: 'Inter', sans-serif;
+      touch-action: none;
+    }
+    #canvas-container { position: fixed; inset: 0; z-index: 1; touch-action: none; }
+    .vignette {
+      position: fixed; inset: 0; z-index: 2; pointer-events: none;
+      background: radial-gradient(circle at center, transparent 58%, rgba(20, 15, 10, 0.52) 100%);
+    }
+
+    /* HUD Superior */
+    .top-bar {
+      position: fixed;
+      top: max(10px, env(safe-area-inset-top));
+      left: max(12px, env(safe-area-inset-left));
+      right: max(12px, env(safe-area-inset-right));
+      z-index: 10;
+      display: flex; justify-content: space-between; align-items: flex-start; gap: 10px;
+      pointer-events: none; transition: opacity 0.25s ease;
+    }
+    .brand-card, .stats-pill {
+      pointer-events: auto;
+      background: rgba(27, 22, 17, 0.88);
+      backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
+      border: 1px solid rgba(196, 158, 92, 0.45);
+      border-radius: 12px; padding: 8px 13px;
+      box-shadow: 0 10px 24px rgba(0, 0, 0, 0.45);
+    }
+    .brand-title { font-family: 'Cinzel', serif; font-size: clamp(15px, 3.6vw, 21px); font-weight: 800; letter-spacing: 0.12em; color: #f2d59b; }
+    .brand-sub { font-size: 10px; text-transform: uppercase; letter-spacing: 0.14em; color: #cbb99b; margin-top: 2px; }
+    .stats-pill { display: flex; gap: 12px; align-items: center; }
+    .stat-item { display: flex; flex-direction: column; align-items: flex-end; }
+    .stat-label { font-size: 9px; text-transform: uppercase; letter-spacing: 0.09em; color: #b5a284; }
+    .stat-value { font-size: 12px; font-weight: 600; color: #f5e2ba; }
+
+    /* Botão Corte */
+    #btn-cutaway {
+      position: fixed; top: max(10px, env(safe-area-inset-top)); left: 50%; transform: translateX(-50%);
+      z-index: 12; background: rgba(27, 22, 17, 0.92); border: 1px solid rgba(196, 158, 92, 0.52);
+      color: #f2d59b; border-radius: 10px; padding: 8px 13px; font-size: 12px; font-weight: 600; cursor: pointer;
+    }
+    #cutaway-modal {
+      display: none; position: fixed; top: max(56px, calc(env(safe-area-inset-top) + 46px)); right: 12px;
+      z-index: 25; width: min(370px, calc(100vw - 24px));
+      background: rgba(23, 18, 14, 0.96); border: 1px solid rgba(196, 158, 92, 0.55);
+      border-radius: 12px; padding: 12px; box-shadow: 0 16px 38px rgba(0, 0, 0, 0.7);
+    }
+
+    /* Inspector */
+    .inspector-card {
+      position: fixed; right: 12px; bottom: 76px; z-index: 15;
+      width: min(380px, calc(100vw - 24px)); max-height: 56vh; overflow-y: auto;
+      background: rgba(27, 22, 17, 0.95); backdrop-filter: blur(12px);
+      border: 1px solid rgba(196, 158, 92, 0.52); border-radius: 12px;
+      padding: 14px 16px; box-shadow: 0 14px 32px rgba(0, 0, 0, 0.6);
+      transform: translateY(14px); opacity: 0; pointer-events: none; transition: all 0.22s ease;
+    }
+    .inspector-card.visible { transform: translateY(0); opacity: 1; pointer-events: auto; }
+    .inspector-tag { font-size: 10px; text-transform: uppercase; letter-spacing: 0.13em; color: #d6b26a; font-weight: 600; }
+    .inspector-title { font-family: 'Cinzel', serif; font-size: 16px; font-weight: 700; color: #f5e2ba; margin: 4px 0 7px; padding-right: 24px; }
+    .inspector-desc { font-size: 12.5px; line-height: 1.55; color: #e5d8c3; }
+    .inspector-note { margin-top: 8px; padding-top: 8px; border-top: 1px dashed rgba(196, 158, 92, 0.3); font-size: 11.5px; color: #cbb99b; }
+    .inspector-close { position: absolute; top: 8px; right: 8px; background: transparent; border: none; color: #c7b495; font-size: 16px; cursor: pointer; padding: 4px 8px; }
+
+    /* Dock Inferior */
+    .bottom-dock {
+      position: fixed; bottom: max(12px, env(safe-area-inset-bottom)); left: 50%; transform: translateX(-50%);
+      z-index: 10; display: flex; align-items: center; gap: 8px;
+      background: rgba(27, 22, 17, 0.92); backdrop-filter: blur(10px);
+      border: 1px solid rgba(196, 158, 92, 0.45); border-radius: 14px;
+      padding: 8px 12px; max-width: calc(100vw - 20px); overflow-x: auto; scrollbar-width: none;
+    }
+    .bottom-dock::-webkit-scrollbar { display: none; }
+    .dock-group { display: flex; align-items: center; gap: 6px; padding-right: 10px; border-right: 1px solid rgba(196, 158, 92, 0.25); flex-shrink: 0; }
+    .dock-group:last-child { border-right: none; padding-right: 0; }
+
+    button {
+      background: rgba(255, 240, 210, 0.08); border: 1px solid rgba(196, 158, 92, 0.36);
+      color: #f4e7d0; font-family: 'Inter', sans-serif; font-size: 12px; font-weight: 500;
+      padding: 7px 11px; min-height: 36px; border-radius: 8px; cursor: pointer; white-space: nowrap;
+      transition: background 0.15s ease, transform 0.1s ease;
+    }
+    button:hover { background: rgba(196, 158, 92, 0.24); border-color: rgba(242, 213, 155, 0.72); }
+    button.active { background: #c59b45; color: #1b1611; border-color: #f5e2ba; font-weight: 700; }
+    button.highlight-roman { border-color: rgba(168, 56, 56, 0.8); background: rgba(128, 34, 34, 0.32); color: #ffd7d7; }
+    button.highlight-herod { border-color: rgba(212, 175, 55, 0.85); background: rgba(145, 108, 26, 0.35); color: #fff0c2; }
+
+    .slider-wrap { display: flex; align-items: center; gap: 6px; font-size: 11px; color: #dfd0b4; }
+    input[type="range"] { accent-color: #c59b45; width: 84px; cursor: pointer; }
+
+    #btn-restore-hud {
+      position: fixed; bottom: 14px; right: 14px; z-index: 20; display: none;
+      background: rgba(27, 22, 17, 0.94); border: 1px solid rgba(196, 158, 92, 0.55);
+    }
+
+    /* Tela de Abertura — Identidade Levantina (Pedra, Púrpura de Tiro e Ouro) */
+    #abertura {
+      position: fixed; inset: 0; z-index: 1000; cursor: pointer;
+      background: radial-gradient(circle at 50% 38%, #472133 0%, #24141d 55%, #110b0f 100%);
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      padding: 24px; text-align: center; transition: opacity 0.75s ease, visibility 0.75s ease;
+    }
+    #abertura.oculta { opacity: 0; visibility: hidden; pointer-events: none; }
+    #abertura h1 { font-family: 'Cinzel', serif; font-size: clamp(1.7rem, 4.8vw, 2.7rem); color: #f2d59b; letter-spacing: 0.18em; }
+    #abertura .sub { font-family: 'Cormorant Garamond', Georgia, serif; font-style: italic; font-size: clamp(1.1rem, 2.4vw, 1.45rem); color: #e2d1b5; margin-top: 8px; }
+    #abertura .hint { margin-top: 22px; font-size: 11px; letter-spacing: 0.16em; text-transform: uppercase; color: rgba(242, 213, 155, 0.72); }
+
+    @media (max-width: 680px) {
+      .hide-mobile { display: none; }
+      .inspector-card { right: 10px; bottom: 68px; max-height: 45vh; }
+    }
+
+    /* HIEROSOLYMA V2 — navegação móvel sem alterar o layout desktop */
+    @media (max-width: 680px) {
+      #btn-cutaway {
+        position: static; transform: none; display: block; width: 100%;
+        margin: 2px 0 5px; padding: 10px 11px; font-size: 12px;
+        text-align: left; z-index: auto; order: -1;
+      }
+      .top-bar { gap: 6px; align-items: flex-start; }
+      .brand-card { max-width: 57vw; padding: 7px 9px; }
+      .brand-title { font-size: 14px; }
+      .brand-sub { font-size: 8px; }
+      .stats-pill { padding: 7px 8px; gap: 7px; }
+      .stat-label { font-size: 8px; }
+      .stat-value { font-size: 10px; }
+      .bottom-dock {
+        left: 8px; right: 8px; bottom: max(8px, env(safe-area-inset-bottom));
+        transform: none; max-width: none; width: auto; overflow: visible;
+        gap: 5px; padding: 5px; justify-content: space-between;
+      }
+      .bottom-dock > .dock-group:first-child {
+        border: 0; padding: 0; min-width: 0; flex: 1 1 auto;
+        overflow: hidden; gap: 4px;
+      }
+      .bottom-dock > .dock-group:first-child button[data-cam]:nth-child(n+3) { display:none; }
+      .bottom-dock > .dock-group:nth-child(2),
+      .bottom-dock > .dock-group:nth-child(3),
+      .bottom-dock > .dock-group:nth-child(4) { display:none; }
+      #mobile-more {
+        display: block; flex: 0 0 auto; min-width: 62px;
+        padding: 8px 9px; font-size: 11px; font-weight: 700;
+        color: #f2d59b; background: rgba(27,22,17,.98);
+        border-color: rgba(196,158,92,.7);
+      }
+      #mobile-panel {
+        display:none; position:fixed; z-index:80;
+        left:10px; right:10px;
+        bottom:calc(62px + env(safe-area-inset-bottom));
+        max-height:min(62vh,480px); overflow-y:auto;
+        padding:10px; border-radius:14px;
+        background:rgba(25,19,15,.97);
+        border:1px solid rgba(196,158,92,.65);
+        box-shadow:0 16px 40px rgba(0,0,0,.58);
+        backdrop-filter:blur(14px); -webkit-backdrop-filter:blur(14px);
+        flex-direction:column; gap:6px;
+      }
+      #mobile-panel.open { display:flex; }
+      #mobile-panel .panel-heading {
+        color:#f2d59b; font:700 11px 'Cinzel',serif;
+        letter-spacing:.12em; text-transform:uppercase;
+        padding:5px 4px 7px; border-bottom:1px solid rgba(196,158,92,.3);
+      }
+      #mobile-panel button {
+        display:block; width:100%; text-align:left; white-space:normal;
+        min-height:40px; padding:9px 11px; font-size:12px;
+      }
+      #mobile-panel .panel-row {
+        display:flex; align-items:center; gap:8px; padding:5px 3px;
+        color:#e5d8c3; font-size:12px;
+      }
+      #mobile-panel input[type=range] { flex:1; width:auto; min-width:80px; }
+      .inspector-card {
+        left:10px; right:10px; width:auto;
+        bottom:calc(76px + env(safe-area-inset-bottom));
+        max-height:min(34vh, 300px); padding:11px 13px;
+      }
+      #cutaway-modal {
+        top:auto; bottom:calc(72px + env(safe-area-inset-bottom)); left:10px; right:10px;
+        width:auto; max-height:48vh; overflow:auto;
+      }
+    }
+    @media (min-width:681px) { #mobile-more, #mobile-panel { display:none !important; } }
+    #runtime-diagnostic { display:none; position:fixed; z-index:9999; left:10px; right:10px; top: max(10px, env(safe-area-inset-top)); max-height:42vh; overflow:auto; padding:13px; border:1px solid #e2a45b; border-radius:12px; background:rgba(35,12,8,.97); color:#fff0dc; font:12px/1.45 ui-monospace,monospace; white-space:pre-wrap; overflow-wrap:anywhere; box-shadow:0 8px 28px #0009; }
+    #runtime-diagnostic strong { display:block; color:#ffd18a; font:700 14px Inter,sans-serif; margin-bottom:6px; }
+  
+
+/* HIEROSOLYMA 2.3 — correções responsivas iOS/WebView */
+html, body { width:100%; height:100%; min-height:100%; overflow:hidden; }
+#canvas-container { position:fixed; inset:0; width:100%; height:100%; overflow:hidden; }
+#canvas-container canvas { display:block; width:100%; height:100%; touch-action:none; }
+@media (max-width: 900px) and (orientation: landscape) {
+  #canvas-container { inset:0; width:100vw; height:100dvh; transform:none; }
+  #canvas-container canvas { transform:none; }
+  #top-bar { top: max(8px, env(safe-area-inset-top)); left:12px; right:12px; }
+  #top-bar .brand-card { max-width:min(54vw, 430px); padding:10px 14px; }
+  #bottom-dock { left:12px; right:12px; bottom:max(8px, env(safe-area-inset-bottom)); width:auto; max-width:none; }
+  #bottom-dock .dock-group { gap:6px; flex-wrap:nowrap; overflow-x:auto; scrollbar-width:none; }
+  #bottom-dock button { flex:0 0 auto; min-height:38px; padding:8px 11px; font-size:12px; }
+  #mobile-panel { left:auto; right:12px; bottom:calc(58px + env(safe-area-inset-bottom)); width:min(300px,48vw); max-height:calc(100dvh - 90px); overflow-y:auto; }
+  #inspector { left:12px; right:12px; bottom:calc(64px + env(safe-area-inset-bottom)); width:auto; max-width:none; max-height:38dvh; overflow:auto; }
+  #btn-restore-hud { bottom:12px; }
+}
+@media (max-width: 900px) and (orientation: portrait) {
+  #canvas-container { height:100dvh; }
+  #bottom-dock { bottom:max(10px, env(safe-area-inset-bottom)); }
+  #inspector { bottom:calc(86px + env(safe-area-inset-bottom)); max-height:34dvh; overflow:auto; }
+}
+</style>
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://unpkg.com/three@0.160.0/build/three.module.js",
+        "three/addons/": "https://unpkg.com/three@0.160.0/examples/jsm/"
+      }
+    }
+  </script>
+</head>
+<body>
+  <div id="abertura" role="status">
+    <svg width="96" height="96" viewBox="0 0 100 100" style="margin-bottom:14px;">
+      <path d="M18 82 L18 46 Q18 20 50 20 Q82 20 82 46 L82 82" fill="none" stroke="#e2be76" stroke-width="4.5" />
+      <line x1="50" y1="26" x2="50" y2="82" stroke="#f2d59b" stroke-width="3.5" />
+      <line x1="34" y1="44" x2="66" y2="44" stroke="#f2d59b" stroke-width="3" />
+      <line x1="38" y1="58" x2="62" y2="58" stroke="#f2d59b" stroke-width="3" />
+      <circle cx="50" cy="14" r="5" fill="#e2be76" />
+    </svg>
+    <h1>HIEROSOLYMA</h1>
+    <div class="sub">Jerusalém do Segundo Templo — c. 30 d.C. | V3.5 Colunas do Templo</div>
+    <div class="hint">Toque para entrar</div>
+  </div>
+
+  <button id="btn-cutaway">📐 Corte Arquitetônico</button>
+  <div id="cutaway-modal">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+      <span style="font-family:Cinzel,serif;font-size:13px;color:#f2d59b;font-weight:700;">Seção Construtora (c. 30 d.C.)</span>
+      <button id="close-cutaway" style="padding:2px 8px;min-height:26px;">✕</button>
+    </div>
+    <div id="cutaway-tabs" style="display:grid;grid-template-columns:repeat(4,1fr);gap:4px;margin-bottom:8px;">
+      <button class="active" data-cut="temple">Templo</button>
+      <button data-cut="antonia">Antônia</button>
+      <button data-cut="house">Casa Pátio</button>
+      <button data-cut="cistern">Cisterna</button>
+    </div>
+    <canvas id="cutaway-canvas" width="344" height="170" style="width:100%;height:170px;border-radius:8px;border:1px solid rgba(196,158,92,0.3);background:#15110d;display:block;"></canvas>
+    <div id="cutaway-caption" style="margin-top:8px;font-size:11.5px;line-height:1.45;color:#e5d8c3;"></div>
+  </div>
+
+  <div id="canvas-container"></div>
+  <div class="vignette"></div>
+
+  <div class="top-bar" id="top-bar">
+    <div class="brand-card">
+      <div class="brand-title">HIEROSOLYMA AETERNA</div>
+      <div class="brand-sub">Judeia • Segundo Templo • c. 30 d.C. • V3.5</div>
+    </div>
+    <div class="stats-pill">
+      <div class="stat-item hide-mobile">
+        <span class="stat-label">Relevo</span>
+        <span class="stat-value">Cedron &amp; Hinom</span>
+      </div>
+      <div class="stat-item">
+        <span class="stat-label">Sol</span>
+        <span class="stat-value" id="sun-time">09:45</span>
+      </div>
+      <div class="stat-item hide-mobile">
+        <span class="stat-label">FPS</span>
+        <span class="stat-value" id="fps-counter">60</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="inspector-card" id="inspector">
+    <button class="inspector-close" id="close-inspector">✕</button>
+    <div class="inspector-tag" id="insp-tag"></div>
+    <div class="inspector-title" id="insp-title"></div>
+    <div class="inspector-desc" id="insp-desc"></div>
+    <div class="inspector-note" id="insp-note"></div>
+  </div>
+
+  <button id="btn-restore-hud">👁 Mostrar Controles</button>
+
+  <div class="bottom-dock" id="bottom-dock">
+    <div class="dock-group">
+      <button class="active" data-cam="overview">Vista Geral</button>
+      <button data-cam="temple">Monte do Templo</button>
+      <button data-cam="antonia">Fortaleza Antônia</button>
+      <button data-cam="herodPalace">Palácio Herodiano</button>
+      <button data-cam="upper">Cidade Alta</button>
+      <button data-cam="market">Mercado &amp; Oficinas</button>
+      <button data-cam="bethesda">Piscina de Betesda</button>
+      <button data-cam="olives">Monte das Oliveiras</button>
+    </div>
+
+    <div class="dock-group">
+      <button id="btn-jesus" type="button">✦ Jesus ensinando</button>
+      <button class="highlight-roman" id="btn-pilate">🏛 Pôncio Pilatos • Roma</button>
+      <button class="highlight-herod" id="btn-antipas">👑 Herodes Antipas</button>
+      <button id="btn-caiphas" type="button">Caifás</button>
+      <button id="btn-annas" type="button">Anás</button>
+    </div>
+
+    <div class="dock-group slider-wrap">
+      <span>☀️</span>
+      <input type="range" id="sun-slider" min="360" max="1140" step="5" value="585" />
+    </div>
+
+    <div class="dock-group">
+      <button id="btn-pause">⏸</button>
+      <button id="btn-speed">1x</button>
+      <button id="btn-hud">👁 Limpar</button>
+    </div>
+  </div>
+
+
+  <button id="mobile-more" type="button" aria-expanded="false">⋯ Mais</button>
+  <div id="mobile-panel" role="dialog" aria-label="Locais e controles">
+    <div class="panel-heading">Locais históricos</div>
+  </div>
+
+  <div id="runtime-diagnostic" role="alert"><strong>Diagnóstico Hierosolyma</strong><span id="runtime-diagnostic-message"></span></div>
+  <script>
+    (function(){
+      setTimeout(function(){
+        if(!window.__hierosolymaReady){
+          var hint=document.querySelector('#abertura .hint');
+          if(hint) hint.textContent='A biblioteca 3D não carregou. Verifique a conexão e abra o arquivo fora da prévia do aplicativo, que pode bloquear a CDN.';
+        }
+      }, 9000);
+      function showRuntimeDiagnostic(label, detail) {
+        var box=document.getElementById('runtime-diagnostic');
+        var msg=document.getElementById('runtime-diagnostic-message');
+        if(!box || !msg) return;
+        box.style.display='block';
+        msg.textContent=label+'\n'+String(detail || 'Erro sem detalhes');
+      }
+      window.__showHierosolymaError=showRuntimeDiagnostic;
+      window.addEventListener('error',function(e){
+        showRuntimeDiagnostic('Falha capturada pelo navegador', (e.message||'Erro desconhecido')+'\n'+(e.filename||'')+':'+(e.lineno||'?')+':'+(e.colno||'?'));
+      });
+      window.addEventListener('unhandledrejection',function(e){
+        var r=e.reason; showRuntimeDiagnostic('Falha assíncrona / módulo', r && (r.stack||r.message) || r);
+      });
+    })();
+  </script>
+  <script type="module">
+    import * as THREE from 'three';
+    import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+    import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+
+    try {
+    const abertura = document.getElementById('abertura');
+    const hideOpening = () => abertura.classList.add('oculta');
+    abertura.addEventListener('pointerdown', hideOpening);
+    setTimeout(hideOpening, 2200);
+
+    const isMobile = /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent) || window.innerWidth < 820;
+
+    // Cena e atmosfera mediterrânea/levantina
+    const container = document.getElementById('canvas-container');
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color('#e4d2b4');
+    scene.fog = new THREE.FogExp2('#d8c3a3', 0.00072);
+
+    const camera = new THREE.PerspectiveCamera(38, window.innerWidth / window.innerHeight, 1, 2200);
+    camera.position.set(205, 178, 225);
+
+    const renderer = new THREE.WebGLRenderer({ antialias: !isMobile, powerPreference: 'high-performance' });
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, isMobile ? 1.15 : 2));
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = isMobile ? THREE.PCFShadowMap : THREE.PCFSoftShadowMap;
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 0.98;
+    container.appendChild(renderer.domElement);
+
+    const controls = new OrbitControls(camera, renderer.domElement);
+    controls.enableDamping = true;
+    controls.dampingFactor = 0.065;
+    controls.maxPolarAngle = Math.PI * 0.43;
+    controls.minPolarAngle = Math.PI * 0.12;
+    controls.minDistance = 12;
+    controls.maxDistance = 660;
+    controls.target.set(-10, 8, -10);
+
+    // Iluminação
+    const hemiLight = new THREE.HemisphereLight('#fff7e6', '#7b6346', 0.78);
+    scene.add(hemiLight);
+    const sunLight = new THREE.DirectionalLight('#fff0cf', 2.25);
+    sunLight.castShadow = true;
+    sunLight.shadow.mapSize.set(isMobile ? 1024 : 2048, isMobile ? 1024 : 2048);
+    const d = 320;
+    sunLight.shadow.camera.left = -d; sunLight.shadow.camera.right = d;
+    sunLight.shadow.camera.top = d; sunLight.shadow.camera.bottom = -d;
+    sunLight.shadow.bias = -0.0005;
+    scene.add(sunLight);
+
+    // Texturas procedurais em calcário de Jerusalém
+    function makeStoneTex(base, seam, repeatX = 2, repeatY = 2) {
+      const c = document.createElement('canvas'); c.width = 256; c.height = 256;
+      const ctx = c.getContext('2d');
+      ctx.fillStyle = base; ctx.fillRect(0, 0, 256, 256);
+      for (let i = 0; i < 2400; i++) {
+        ctx.fillStyle = seam; ctx.globalAlpha = 0.06 + Math.random() * 0.08;
+        ctx.fillRect(Math.random() * 256, Math.random() * 256, 2, 2);
+      }
+      ctx.globalAlpha = 0.22; ctx.strokeStyle = seam; ctx.lineWidth = 1.2;
+      for (let y = 0; y < 256; y += 22) {
+        ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(256, y); ctx.stroke();
+        const off = (y / 22) % 2 === 0 ? 0 : 28;
+        for (let x = off; x < 256; x += 56) {
+          ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x, y + 22); ctx.stroke();
+        }
+      }
+      const tex = new THREE.CanvasTexture(c);
+      tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+      tex.repeat.set(repeatX, repeatY);
+      return tex;
+    }
+
+    const matAshlar = new THREE.MeshStandardMaterial({ map: makeStoneTex('#eadbc0', '#9f8663', 4, 2), roughness: 0.84 });
+    const matTempleMarble = new THREE.MeshStandardMaterial({ map: makeStoneTex('#f6efe2', '#c8b89b', 3, 2), roughness: 0.62 });
+    const matWallStone = new THREE.MeshStandardMaterial({ map: makeStoneTex('#cbb18c', '#826847', 5, 2), roughness: 0.92 });
+    const matGoldLeaf = new THREE.MeshStandardMaterial({ color: '#e3b857', metalness: 0.78, roughness: 0.3 });
+    const matRomanRed = new THREE.MeshStandardMaterial({ color: '#8f2d2d', roughness: 0.72 });
+    const matTyrianPurple = new THREE.MeshStandardMaterial({ color: '#5b2342', roughness: 0.68 });
+    const matWood = new THREE.MeshStandardMaterial({ color: '#6b4728', roughness: 0.9 });
+    const matDark = new THREE.MeshStandardMaterial({ color: '#241b14', roughness: 0.95 });
+    const matWater = new THREE.MeshStandardMaterial({ color: '#3b7378', roughness: 0.25, metalness: 0.25 });
+
+    // Terreno — FONTE ÚNICA DE ALTURA (v3.0).
+    // A malha e groundHeight() leem a MESMA grade de amostras: nenhuma
+    // construção, personagem, animal ou árvore usa outra referência.
+    // Colina ocidental (Cidade Alta), colina oriental/Ofel, vale do
+    // Tiropeon entre elas, Cedron a leste, Hinom ao sul/sudoeste e o
+    // Monte das Oliveiras além do Cedron. O relevo sobe ao longe para
+    // fechar o horizonte sem borda artificial da malha.
+    const TERRAIN_SIZE = 1900, TERRAIN_SEG = 190;
+    const analyticHeight = (x, z) => {
+      const g = (cx, cz, sx, sz) => Math.exp(-(Math.pow((x - cx) / sx, 2) + Math.pow((z - cz) / sz, 2)));
+      let y = 0;
+      y += g(-128, 62, 92, 105) * 15;          // colina ocidental — Cidade Alta
+      y += g(-150, -20, 70, 80) * 7;           // ombro noroeste — palácio/torres
+      y += g(18, -18, 95, 85) * 5;             // colina oriental — Monte do Templo
+      y += g(28, 96, 58, 62) * 7;              // encosta do Ofel / Cidade de Davi
+      const tyroWindow = THREE.MathUtils.smoothstep(z, -70, -25) * (1 - THREE.MathUtils.smoothstep(z, 135, 175));
+      y -= Math.exp(-Math.pow((x + 70) / 17, 2)) * 6 * tyroWindow;   // vale do Tiropeon
+      y -= Math.exp(-Math.pow((x - 120) / 36, 2)) * 17;              // vale do Cedron
+      y -= Math.exp(-Math.pow((z - 172) / 40, 2)) * 14 * (1 - THREE.MathUtils.smoothstep(x, 70, 150)); // Hinom
+      y += g(238, -5, 78, 150) * 50;           // Monte das Oliveiras
+      const r = Math.hypot(x, z);
+      y += THREE.MathUtils.smoothstep(r, 400, 900) * (34 + 16 * Math.sin(Math.atan2(z, x) * 3 + 1.2)); // horizonte
+      const cityMask = 1 - THREE.MathUtils.smoothstep(r, 210, 330);
+      y += (Math.sin(x * .11) * Math.sin(z * .09) * .5 + Math.sin(x * .031 + z * .047) * .8) * (1 - cityMask * .85);
+      return y;
+    };
+    const heightGrid = new Float32Array((TERRAIN_SEG + 1) * (TERRAIN_SEG + 1));
+    for (let j = 0; j <= TERRAIN_SEG; j++) for (let i = 0; i <= TERRAIN_SEG; i++) {
+      const x = -TERRAIN_SIZE / 2 + TERRAIN_SIZE * i / TERRAIN_SEG;
+      const z = -TERRAIN_SIZE / 2 + TERRAIN_SIZE * j / TERRAIN_SEG;
+      heightGrid[j * (TERRAIN_SEG + 1) + i] = analyticHeight(x, z);
+    }
+    // Amostragem bilinear da mesma grade que gera os vértices da malha.
+    const groundHeight = (x, z) => {
+      const fx = THREE.MathUtils.clamp((x + TERRAIN_SIZE / 2) / TERRAIN_SIZE * TERRAIN_SEG, 0, TERRAIN_SEG - .001);
+      const fz = THREE.MathUtils.clamp((z + TERRAIN_SIZE / 2) / TERRAIN_SIZE * TERRAIN_SEG, 0, TERRAIN_SEG - .001);
+      const i = Math.floor(fx), j = Math.floor(fz), tx = fx - i, tz = fz - j, W = TERRAIN_SEG + 1;
+      const a = heightGrid[j * W + i], b = heightGrid[j * W + i + 1];
+      const c = heightGrid[(j + 1) * W + i], d = heightGrid[(j + 1) * W + i + 1];
+      return a + (b - a) * tx + (c - a) * tz + (a - b - c + d) * tx * tz;
+    };
+    const terrainGeo = new THREE.PlaneGeometry(TERRAIN_SIZE, TERRAIN_SIZE, TERRAIN_SEG, TERRAIN_SEG);
+    terrainGeo.rotateX(-Math.PI / 2);
+    const pos = terrainGeo.attributes.position;
+    for (let i = 0; i < pos.count; i++) pos.setY(i, groundHeight(pos.getX(i), pos.getZ(i)));
+    terrainGeo.computeVertexNormals();
+    const terrainMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.96 });
+    const colors = new Float32Array(pos.count * 3);
+    const cDry = new THREE.Color('#c3a272'), cOlive = new THREE.Color('#6a7b47'), cValley = new THREE.Color('#9e8157');
+    for (let i = 0; i < pos.count; i++) {
+      const x = pos.getX(i), y = pos.getY(i), z = pos.getZ(i);
+      const base = y < -4 ? cValley : (x > 145 && y > 6 ? cDry.clone().lerp(cOlive, 0.55) : cDry);
+      const grain = (Math.sin(x*.19+z*.11)*.025 + Math.sin(z*.31-x*.07)*.018 + Math.cos(x*.043+z*.09)*.018);
+      const col = base.clone().offsetHSL(0, grain*.22, grain);
+      colors[i * 3] = col.r; colors[i * 3 + 1] = col.g; colors[i * 3 + 2] = col.b;
+    }
+    terrainGeo.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+    const terrain = new THREE.Mesh(terrainGeo, terrainMat);
+    terrain.receiveShadow = true;
+    scene.add(terrain);
+
+    // Registro interativo
+    const interactive = [];
+    const registerHit = (obj, tag, title, desc, note, camPos, target) => {
+      obj.userData = { tag, title, desc, note, camPos: new THREE.Vector3(...camPos), target: new THREE.Vector3(...target) };
+      interactive.push(obj);
+    };
+
+    const addBox = (w, h, d, mat, x, y, z, shadow = true) => {
+      const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat);
+      m.position.set(x, y, z);
+      m.castShadow = shadow && !isMobile; m.receiveShadow = true;
+      scene.add(m);
+      return m;
+    };
+
+    // 1. MONTE DO TEMPLO (Esplanada Herodiana)
+    const templeEsplanade = addBox(156, 15, 118, matWallStone, 12, 7.5, -22);
+    addBox(150, 1.4, 112, matAshlar, 12, 15.7, -22);
+    // Pórticos e santuário são construídos uma única vez, no bloco
+    // monumental abaixo (Pórtico Real ao sul, Salomão a leste).
+    registerHit(
+      templeEsplanade,
+      'Recinto Sagrado • c. 30 d.C.',
+      'Monte do Templo (Segundo Templo)',
+      'Esplanada ampliada por Herodes, o Grande sobre muros de arrimo colossais. Circundada por pórticos, incluía o Pátio dos Gentios, o soreg (barreira de separação) e os pátios internos de acesso progressivamente restrito; o santuário se erguia em pedra clara.',
+      'Ponto de peregrinação, ensino, câmbio de moedas tírias, venda de animais para oferendas e sacrifícios diários.',
+      [96, 64, 96], [12, 20, -22]
+    );
+
+    // 2. FORTALEZA ANTÔNIA (Guarnição Romana) — canto noroeste do Templo,
+    // assentada no terreno e sem invadir a esplanada.
+    const antoniaGround = groundHeight(-86, -74);
+    const antonia = addBox(38, 24, 34, matWallStone, -86, antoniaGround + 11, -74);
+    [[-16, -14], [16, -14], [-16, 14], [16, 14]].forEach(([dx, dz], ti) => {
+      const th = ti === 1 ? 36 : 31; // torre sudeste mais alta, vigiando o recinto
+      addBox(8.5, th, 8.5, matAshlar, -86 + dx, antoniaGround + th / 2 - 1, -74 + dz);
+      addBox(9.2, 1.4, 9.2, matWallStone, -86 + dx, antoniaGround + th - .3, -74 + dz);
+    });
+    registerHit(
+      antonia,
+      'Administração Romana • Noroeste do Templo',
+      'Fortaleza Antônia',
+      'Cidadela militar de quatro torres junto ao canto noroeste do Monte do Templo, com pátios, escadarias e passarelas para a esplanada. A guarnição vigiava o recinto, sobretudo nas festas. A localização do pretório ligado ao julgamento de Jesus permanece debatida.',
+      'Em períodos festivos, o governador romano reforçava a presença militar na cidade.',
+      [-36, 56, -12], [-86, 16, -74]
+    );
+
+    // 3. PALÁCIO HERODIANO & TRÊS TORRES (Oeste) — base no terreno da
+    // colina ocidental; residência oficial do prefeito romano em visita
+    // (a sede habitual de Pilatos era Cesareia Marítima).
+    const palaceGround = groundHeight(-124, 34);
+    const palace = addBox(56, 12, 48, matAshlar, -124, palaceGround + 6, 34);
+    addBox(58, 1.2, 50, matTempleMarble, -124, palaceGround + 12.4, 34);
+    addBox(12, 30, 12, matAshlar, -98, palaceGround + 15, 14); // Torre Fasael
+    addBox(10, 25, 10, matAshlar, -98, palaceGround + 12.5, 54); // Torre Hípico
+    addBox(9, 22, 9, matAshlar, -148, palaceGround + 11, 34);  // Torre Mariamne
+    [[-98, 14, 13, 30.6], [-98, 54, 11, 25.6], [-148, 34, 10, 22.6]].forEach(([tx, tz, tw, ty]) =>
+      addBox(tw, 1.2, tw, matWallStone, tx, palaceGround + ty, tz));
+    registerHit(
+      palace,
+      'Residência Oficial • Colina Ocidental',
+      'Palácio de Herodes & Três Torres',
+      'Complexo palaciano de Herodes, o Grande, com as torres Hípico, Fasael e Mariamne, pátios, jardins, piscinas e salões colunados. Servia de residência oficial ao prefeito romano quando estava em Jerusalém; a sede administrativa habitual de Pilatos era Cesareia Marítima.',
+      'As três torres defensivas marcavam o horizonte ocidental da cidade.',
+      [-55, 62, 92], [-124, palaceGround + 12, 34]
+    );
+
+    // 4. TANQUE DE BETESDA (ao norte do Templo) — dois reservatórios
+    // separados por um dique central; os cinco pórticos vêm na camada v3.
+    const bethesdaGround = groundHeight(86, -96);
+    const bethesda = addBox(19, 1.0, 26, matWater, 75.5, bethesdaGround + 0.55, -96);
+    addBox(19, 1.0, 26, matWater, 96.5, bethesdaGround + 0.55, -96);
+    addBox(3.2, 2.6, 28, matWallStone, 86, bethesdaGround + 1.3, -96); // dique central
+    addBox(46, 2.6, 2.5, matWallStone, 86, bethesdaGround + 1.3, -110.5);
+    addBox(46, 2.6, 2.5, matWallStone, 86, bethesdaGround + 1.3, -81.5);
+    addBox(2.5, 2.6, 28, matWallStone, 63.5, bethesdaGround + 1.3, -96);
+    addBox(2.5, 2.6, 28, matWallStone, 108.5, bethesdaGround + 1.3, -96);
+    registerHit(
+      bethesda,
+      'Águas & Pórticos • Setor Norte',
+      'Tanque de Betesda',
+      'Dois grandes reservatórios separados por um dique central e cercados por cinco pórticos cobertos, ao norte do recinto do Templo. Enfermos e acompanhantes aguardavam junto às águas.',
+      'Complexo hidráulico monumental, ligado ao abastecimento e às purificações.',
+      [132, 30, -52], [86, bethesdaGround + 2, -96]
+    );
+
+
+    // HIEROSOLYMA V2 — monumentalização do complexo herodiano.
+    // Escadarias, pátios sucessivos, portões, colunatas e elementos do santuário.
+    const addCylinder = (rt, rb, h, mat, x, y, z, seg=12, shadow=true) => {
+      const m = new THREE.Mesh(new THREE.CylinderGeometry(rt, rb, h, seg), mat);
+      m.position.set(x,y,z); m.castShadow = shadow && !isMobile; m.receiveShadow = true;
+      scene.add(m); return m;
+    };
+    const addSteps = (x,z,w,d,levels,stepH,stepD,mat) => {
+      for(let i=0;i<levels;i++){
+        const m=addBox(w-i*2.2,stepH,d-i*stepD,mat,x,15.7+(i+.5)*stepH,z+i*stepD*.48);
+      }
+    };
+    // Escadaria cerimonial ao sul e plataformas internas.
+    addSteps(12, 43, 92, 28, 5, 1.05, 4.2, matTempleMarble);
+    addBox(104, 1.4, 18, matTempleMarble, 12, 17.0, 5);
+    addBox(88, 1.1, 14, matAshlar, 12, 18.2, -4);
+    // Pátios e balaustradas de separação (representação esquemática).
+    addBox(116, 1.0, 2.2, matTempleMarble, 12, 17.0, -58);
+    addBox(2.2, 1.0, 78, matTempleMarble, -44, 17.0, -19);
+    addBox(2.2, 1.0, 78, matTempleMarble, 68, 17.0, -19);
+    // Portão monumental sul — entrada principal da esplanada.
+    const southGate = addBox(24, 18, 8, matTempleMarble, 12, 25.5, 36);
+    addBox(31, 2.0, 11, matTempleMarble, 12, 35.0, 36);
+    for(let i=-2;i<=2;i++){
+      addCylinder(0.75,0.95,13,matTempleMarble,12+i*4.5,23.0,31.2,10);
+    }
+    // Pórtico Real (sul): basílica de QUATRO fileiras de colunas
+    // coríntias, como descreve Josefo — bases, fustes, capitéis,
+    // entablamento e cobertura sobre três naves de circulação.
+    for (const rz of [19.5, 23.2, 26.9, 30.6]) {
+      for (let i = -13; i <= 13; i++) {
+        const x = 12 + i * 5.25;
+        addBox(2.0, .7, 2.0, matTempleMarble, x, 16.75, rz);
+        addCylinder(0.72, 0.95, 8.0, matTempleMarble, x, 21.1, rz, 10);
+        addCylinder(1.15, 0.72, 1.0, matTempleMarble, x, 25.6, rz, 10); // capitel coríntio
+        addBox(2.3, .55, 2.3, matTempleMarble, x, 26.35, rz);
+      }
+    }
+    addBox(146, 1.6, 17, matTempleMarble, 12, 27.4, 25);   // cobertura da basílica
+    for (let i = -18; i <= 18; i++) { const x = 12 + i * 4;
+      addBox(1.9, .6, 1.9, matTempleMarble, x, 17.3, 34.6);
+      addCylinder(.68, .83, 7.6, matTempleMarble, x, 21.4, 34.6, 12);
+      addCylinder(1.1, .7, .9, matTempleMarble, x, 25.65, 34.6, 12); }
+    addBox(147, .7, 3, matWood, 12, 26.45, 34.8);
+    addBox(146, .8, 18, matAshlar, 12, 16.2, 25);          // pavimento
+    // Santuário: base escalonada, colunas da fachada e telhado dourado.
+    addSteps(12,-26,48,64,4,1.05,3.0,matTempleMarble);
+    addBox(40,5.8,62,matAshlar,12,19.3,-26); // pódio sólido dos pátios internos
+    for(let i=-3;i<=3;i++){
+      addCylinder(0.85,1.05,13,matTempleMarble,12+i*5.0,29.0,2.5,12);
+    }
+    // colunas laterais e do fundo do santuário, iguais às da fachada
+    for (let z = -4; z >= -53; z -= 7) for (const x of [-3, 27]) addCylinder(0.85,1.05,13,matTempleMarble,x,29.0,z,12);
+    for (let x = 2; x <= 22; x += 5) addCylinder(0.85,1.05,13,matTempleMarble,x,29.0,-53,12);
+    addBox(43,2.4,8,matTempleMarble,12,36.2,2.5);
+    addBox(38,2.0,58,matTempleMarble,12,34.2,-26);
+    addBox(30,1.0,50,matTempleMarble,12,35.6,-26);
+    addBox(10,1.1,44,matGoldLeaf,12,36.6,-26);
+    // Pórticos laterais internos, com colunas repetidas.
+    for(let z=-60;z<=18;z+=8){
+      addCylinder(0.55,0.72,7.2,matTempleMarble,-39,20.0,z,9);
+      addCylinder(0.55,0.72,7.2,matTempleMarble,63,20.0,z,9);
+    }
+    addBox(5,1.6,84,matTempleMarble,-39,24.1,-21);
+    addBox(5,1.6,84,matTempleMarble,63,24.1,-21);
+    // Altar exterior no eixo oriental do santuário.
+    addBox(13,3.2,13,matWallStone,12,18.9,12);
+    addBox(10,1.4,10,matTempleMarble,12,21.2,12);
+    registerHit(southGate,'Acesso Cerimonial • Sul da Esplanada','Portões e Escadarias do Templo',
+      'Acesso monumental à plataforma herodiana, com escadarias, pórticos e sucessivos espaços de circulação. A disposição é uma reconstrução interpretativa, não uma planta arqueológica definitiva.',
+      'O recinto era organizado em pátios com graus distintos de acesso.',[72,48,94],[12,22,22]);
+
+    // 3) TERRITÓRIO URBANO — novas zonas residenciais além da Cidade Alta.
+    const urbanMat = [matAshlar, matWallStone, matTempleMarble];
+    const cityBlocks = [];
+    const addHouseBlock = (x,z,w,d,h,variant=0) => {
+      const baseMat = urbanMat[variant%urbanMat.length];
+      const g = new THREE.Group();
+      const stoneTrim = matTempleMarble;
+      const dark = new THREE.MeshStandardMaterial({color:'#493629',roughness:.94});
+      const wood = new THREE.MeshStandardMaterial({color:'#68452b',roughness:.9});
+      const plaster = new THREE.MeshStandardMaterial({color:variant===1?'#d4c19e':'#e6d7bd',roughness:1});
+      const floorCount = h >= 7.4 ? 2 : 1;
+      const wallH = h / floorCount;
+      // Corpo em fiadas de alvenaria com embasamento mais espesso.
+      const body = new THREE.Mesh(new THREE.BoxGeometry(w,h,d),baseMat);
+      body.position.y=h/2; body.castShadow=!isMobile; body.receiveShadow=true; g.add(body);
+      const plinth = new THREE.Mesh(new THREE.BoxGeometry(w+.35,.62,d+.35),matWallStone);
+      plinth.position.y=.31; g.add(plinth);
+      // Faixas horizontais de cantaria entre pavimentos.
+      for(let f=1;f<=floorCount;f++){
+        const belt = new THREE.Mesh(new THREE.BoxGeometry(w+.28,.28,d+.28),stoneTrim);
+        belt.position.y=f*wallH; g.add(belt);
+      }
+      // Terraço plano, platibanda e pequenos ressaltos de cobertura.
+      const roof = new THREE.Mesh(new THREE.BoxGeometry(w+.55,.55,d+.55),variant===1?matWallStone:stoneTrim);
+      roof.position.y=h+.25; roof.castShadow=!isMobile; g.add(roof);
+      for(const [px,pz,pw,pd] of [[0,-d/2,w,.48],[0,d/2,w,.48],[-w/2,0,.48,d],[w/2,0,.48,d]]){
+        const parapet=new THREE.Mesh(new THREE.BoxGeometry(pw,.95,pd),matWallStone);
+        parapet.position.set(px,h+.98,pz); g.add(parapet);
+      }
+      // Janelas profundas, molduras de pedra e vergas em cada pavimento.
+      for(let floor=0;floor<floorCount;floor++){
+        const cy=floor*wallH+Math.min(2.5,wallH*.55);
+        for(let wx=-1;wx<=1;wx++){
+          const xx=wx*Math.min(3.0,w*.27);
+          if(Math.abs(xx)<w*.43){
+            const recess=new THREE.Mesh(new THREE.BoxGeometry(1.05,1.45,.22),dark);
+            recess.position.set(xx,cy,d/2+.12); g.add(recess);
+            const lintel=new THREE.Mesh(new THREE.BoxGeometry(1.35,.2,.34),stoneTrim);
+            lintel.position.set(xx,cy+.82,d/2+.18); g.add(lintel);
+            for(const sx of [-.58,.58]){
+              const jamb=new THREE.Mesh(new THREE.BoxGeometry(.16,1.55,.3),stoneTrim);
+              jamb.position.set(xx+sx,cy,d/2+.18); g.add(jamb);
+            }
+            // Persianas de madeira e pequeno peitoril.
+            const shutter=new THREE.Mesh(new THREE.BoxGeometry(.76,.12,.24),wood);
+            shutter.position.set(xx,cy-.68,d/2+.22); g.add(shutter);
+          }
+        }
+      }
+      // Porta principal com ombreiras, soleira e lintel.
+      const door=new THREE.Mesh(new THREE.BoxGeometry(1.45,2.55,.25),wood);
+      door.position.set(w*.2,1.28,d/2+.14); g.add(door);
+      const doorFrame=new THREE.Mesh(new THREE.BoxGeometry(1.9,.25,.34),stoneTrim);
+      doorFrame.position.set(w*.2,2.62,d/2+.18); g.add(doorFrame);
+      for(const sx of [-.82,.82]){
+        const jamb=new THREE.Mesh(new THREE.BoxGeometry(.2,2.6,.32),stoneTrim);
+        jamb.position.set(w*.2+sx,1.3,d/2+.18);g.add(jamb);
+      }
+      // Escada externa de acesso ao terraço, comum em casas levantinas.
+      for(let k=0;k<5;k++){
+        const step=new THREE.Mesh(new THREE.BoxGeometry(1.65,.28,.68),stoneTrim);
+        step.position.set(-w*.30, .14+k*.27, d*.30-k*.55); g.add(step);
+      }
+      // Cisterna circular no terraço, com boca e tampa de pedra.
+      const cistern=new THREE.Mesh(new THREE.CylinderGeometry(.78,.92,.62,12),matWallStone);
+      cistern.position.set(-w*.27,h+.82,-d*.18);g.add(cistern);
+      const cisternLip=new THREE.Mesh(new THREE.TorusGeometry(.72,.11,6,14),stoneTrim);
+      cisternLip.rotation.x=Math.PI/2;cisternLip.position.set(-w*.27,h+1.15,-d*.18);g.add(cisternLip);
+      // Toldo de tecido sobre a entrada e ânforas junto à parede.
+      const awningMat=new THREE.MeshStandardMaterial({color:variant===2?'#9b6748':'#b99a70',roughness:1,side:THREE.DoubleSide});
+      const awning=new THREE.Mesh(new THREE.PlaneGeometry(Math.min(5,w*.68),2.5),awningMat);
+      awning.position.set(w*.05,3.1,d/2+.62);awning.rotation.x=-.22;g.add(awning);
+      for(let a=0;a<2;a++){
+        const jar=new THREE.Mesh(new THREE.CylinderGeometry(.22,.34,.85,9),matRomanRed);
+        jar.position.set(-w*.35+a*.8,.48,d/2+.55);g.add(jar);
+      }
+      // Pilastras de canto em blocos alternados.
+      for(const side of [-1,1]) for(let yy=.7;yy<h;yy+=1.35){
+        const block=new THREE.Mesh(new THREE.BoxGeometry(.34,.85,.36),stoneTrim);
+        block.position.set(side*(w/2-.12),yy,d/2+.1);g.add(block);
+      }
+      g.position.set(x,groundHeight(x,z),z);scene.add(g);cityBlocks.push(g);return g;
+    };
+    // Cidade Baixa e Ofel — malha irregular, mais densa e escalonada.
+    let houseCount=0;
+    for(let row=0;row<8;row++){
+      for(let col=0;col<10;col++){
+        const x=-38+col*13+(row%2)*4.5+((row*7+col*13)%5-2)*.7;
+        const z=-4+row*12+(row%2?-1.8:1.8);
+        if((col*3+row*5)%11===0) continue;
+        if((x> -8 && x<52 && z<28) || (x>48 && z<8) || (x>-14 && x<48 && z<52)) continue;
+        if(x>-68 && x<-28 && z>44 && z<116) continue; // mercado e oficinas, sem invasores
+        const w=7.0+(houseCount%3)*1.1, d=6.5+((houseCount*7)%3)*.9;
+        const h=5.0+((houseCount*11)%5)*.65;
+        addHouseBlock(x,z,w,d,h,houseCount%3); houseCount++;
+      }
+    }
+    // Bairro ao norte e entorno de Betesda.
+    for(let row=0;row<4;row++){
+      for(let col=0;col<8;col++){
+        const x=54+col*12+(row%2)*3.5, z=-142+row*12;
+        if(x>56 && x<116 && z>-120) continue; // tanque de Betesda livre de casas
+        addHouseBlock(x,z,9.0+(col%2)*1.3,8.0,7.0+(row%3)*.9,(row+col)%3);
+      }
+    }
+
+    // CIDADE ALTA — residências sacerdotais e aristocráticas de dois pavimentos.
+    const mosaicMat = new THREE.MeshStandardMaterial({color:'#9b8a68',roughness:.82});
+    const bathMat = new THREE.MeshStandardMaterial({color:'#39777a',roughness:.24,metalness:.18});
+    const addMansion = (x,z,variant=0) => {
+      const g=new THREE.Group();
+      const w=17+(variant%2)*2.5, d=14+(variant%3)*1.5, h=10.5;
+      const wall=variant===1?matTempleMarble:matAshlar;
+      // Quatro alas em torno de um pátio central aberto.
+      const t=2.7, wingH=h;
+      const parts=[
+        [w,wingH,t,0,d/2-t/2], [w,wingH,t,0,-d/2+t/2],
+        [t,wingH,d-2*t,-w/2+t/2,0], [t,wingH,d-2*t,w/2-t/2,0]
+      ];
+      parts.forEach(([bw,bh,bd,bx,bz])=>{
+        const m=new THREE.Mesh(new THREE.BoxGeometry(bw,bh,bd),wall);
+        m.position.set(bx,bh/2,bz);m.castShadow=!isMobile;m.receiveShadow=true;g.add(m);
+      });
+      // Pátio com mosaico geométrico, pequeno tanque e colunata.
+      const courtW=w-2*t, courtD=d-2*t;
+      const floor=new THREE.Mesh(new THREE.BoxGeometry(courtW,.25,courtD),mosaicMat);
+      floor.position.y=.18;g.add(floor);
+      for(let cx=-1;cx<=1;cx++) for(let cz=-1;cz<=1;cz++){
+        const tess=new THREE.Mesh(new THREE.BoxGeometry(1.15,.08,1.15),cx===cz?matGoldLeaf:matTempleMarble);
+        tess.position.set(cx*2.1,.34,cz*2.1);g.add(tess);
+      }
+      const pool=new THREE.Mesh(new THREE.BoxGeometry(2.8,.35,2.0),bathMat);
+      pool.position.set(0,.42,0);g.add(pool);
+      for(let side=-1;side<=1;side+=2) for(let j=-1;j<=1;j++){
+        const col=new THREE.Mesh(new THREE.CylinderGeometry(.24,.3,wingH,8),matTempleMarble);
+        col.position.set(j*3.1,wingH/2,side*(courtD/2+.2));g.add(col);
+        const cap=new THREE.Mesh(new THREE.BoxGeometry(.85,.35,.85),matTempleMarble);
+        cap.position.set(j*3.1,wingH+.18,side*(courtD/2+.2));g.add(cap);
+      }
+      // Segundo pavimento recuado e terraço com parapeito.
+      const upper=new THREE.Mesh(new THREE.BoxGeometry(w*.62,3.4,d*.52),matTempleMarble);
+      upper.position.set(0,wingH+1.7,0);g.add(upper);
+      const roof=new THREE.Mesh(new THREE.BoxGeometry(w*.68,.55,d*.58),matWallStone);
+      roof.position.set(0,wingH+3.65,0);g.add(roof);
+      // Fachada principal: portal monumental, janelas, molduras e escadaria.
+      const portal=new THREE.Mesh(new THREE.BoxGeometry(2.4,3.6,.45),matDark);
+      portal.position.set(0,1.9,d/2+.18);g.add(portal);
+      for(let j=-2;j<=2;j++){
+        const win=new THREE.Mesh(new THREE.BoxGeometry(1.1,1.7,.28),matDark);
+        win.position.set(j*2.8,6.4,d/2+.15);g.add(win);
+        const lintel=new THREE.Mesh(new THREE.BoxGeometry(1.45,.22,.35),matTempleMarble);
+        lintel.position.set(j*2.8,7.35,d/2+.2);g.add(lintel);
+      }
+      for(let k=0;k<6;k++){
+        const st=new THREE.Mesh(new THREE.BoxGeometry(5.2,.32,.75),matTempleMarble);
+        st.position.set(0,.16+k*.32,d/2+2.2-k*.65);g.add(st);
+      }
+      // Miqveh privado em câmara lateral rebaixada.
+      const mikvehFrame=new THREE.Mesh(new THREE.BoxGeometry(3.6,1.1,3.2),matWallStone);
+      mikvehFrame.position.set(w/2+2,.55,-d*.22);g.add(mikvehFrame);
+      const mikveh=new THREE.Mesh(new THREE.BoxGeometry(2.8,.22,2.4),bathMat);
+      mikveh.position.set(w/2+2,1.0,-d*.22);g.add(mikveh);
+      g.position.set(x,groundHeight(x,z),z);scene.add(g);
+      registerHit(g,'Cidade Alta • Residência aristocrática','Mansão com pátio, mosaicos e miqveh',
+        'Casa de elite em dois níveis, organizada em torno de um pátio interno com colunata, pavimento decorado, cisterna e banho ritual privado. A composição reúne características documentadas em residências herodianas, sem reproduzir uma casa específica.',
+        'A colina ocidental concentrava residências de famílias sacerdotais e abastadas.',[-45,58,192],[x,5,z]);
+    };
+    [[-132,82,0],[-105,112,1],[-151,124,2],[-78,82,1],[-125,48,0],[-86,145,2]].forEach(v=>addMansion(...v));
+
+    // Ruas: lajes longas removidas na v3 (flutuavam e cruzavam o Templo);
+    // o calçamento segmentado que acompanha o terreno vem na camada v3.
+    const roadMat = new THREE.MeshStandardMaterial({color:'#b89b70',roughness:1});
+    // Ruas entre os quarteirões e Cidade Baixa
+    {
+      const rnd=i=>{const v=Math.sin(i*12.9898)*43758.5453;return v-Math.floor(v);};
+      const inst=(geo,color,list)=>{const m=new THREE.InstancedMesh(geo,new THREE.MeshStandardMaterial({color,roughness:1}),list.length),d=new THREE.Object3D();
+        list.forEach(([x,y,z,sx,sy,sz,ry=0],i)=>{d.position.set(x,y,z);d.scale.set(sx,sy,sz);d.rotation.set(0,ry,0);d.updateMatrix();m.setMatrixAt(i,d.matrix);});
+        m.castShadow=!isMobile;m.receiveShadow=true;scene.add(m);return m;};
+      const box=new THREE.BoxGeometry(1,1,1), paving=[];
+      [14,38,62].forEach(z=>{for(let x=-44;x<=88;x+=4){if(x>-10&&x<54&&z<30)continue;paving.push([x,groundHeight(x,z)+.2,z,4.2,.3,4]);}});
+      for(let z=88;z<=116;z+=14)for(let x=-4;x<=64;x+=4)paving.push([x,groundHeight(x,z+7)+.2,z+7,4.2,.3,3]);
+      inst(box,'#a98d66',paving);
+      const tones=[[],[],[]], roofs=[], doors=[];
+      let n=0;
+      for(let row=0;row<4;row++)for(let col=0;col<10;col++){n++; if(rnd(n)<.14)continue;
+        const x=-2+col*7.2+(rnd(n+1)-.5)*2, z=88+row*9+(rnd(n+2)-.5)*2, w=4.5+rnd(n+3)*2.2, dp=4.5+rnd(n+4)*2, h=3+rnd(n+5)*2.6, y=groundHeight(x,z), ry=(rnd(n+6)-.5)*.3;
+        tones[n%3].push([x,y+h/2,z,w,h,dp,ry]); roofs.push([x,y+h+.2,z,w+.4,.4,dp+.4,ry]); doors.push([x,y+1,z+dp/2+.05,1,2,.2,0]);}
+      ['#c9ab80','#b8976d','#d6bd94'].forEach((c,i)=>inst(box,c,tones[i])); inst(box,'#8f7454',roofs); inst(box,'#3f2c1d',doors);
+      // cor do terreno: manchas, rocha nas encostas e fundo de vale mais verde
+      const col=terrainGeo.attributes.color, c=new THREE.Color(), rock=new THREE.Color('#8a7a66'), green=new THREE.Color('#6f7440'), soil=new THREE.Color('#a9713f');
+      for(let i=0;i<pos.count;i++){const x=pos.getX(i),z=pos.getZ(i);c.fromBufferAttribute(col,i);
+        const ced=Math.exp(-Math.pow((x-118)/34,2)), hin=Math.exp(-Math.pow((z-168)/38,2)), v=Math.max(ced,hin);
+        const slope=Math.min(1,Math.hypot(groundHeight(x+6,z)-groundHeight(x-6,z),groundHeight(x,z+6)-groundHeight(x,z-6))/5);
+        c.lerp(soil,rnd(Math.floor(x/50)*31+Math.floor(z/50))*.3).lerp(rock,slope*.75); if(v>.7)c.lerp(green,(v-.7)*2);
+        c.multiplyScalar(.86+rnd(i)*.2); col.setXYZ(i,c.r,c.g,c.b);}
+      col.needsUpdate=true;
+      // afloramentos, arbustos e ciprestes nos vales
+      const rocks=[], bushes=[], cypress=[], max=isMobile?260:520;
+      for(let i=0;i<max*2;i++){const east=i%2, x=east?96+rnd(i+20)*46:-180+rnd(i+20)*320, z=east?-160+rnd(i+40)*340:158+rnd(i+40)*34;
+        if(east&&Math.abs(x-146)<6)continue; if(Math.abs(z-152)<6)continue;
+        const y=groundHeight(x,z), k=.5+rnd(i+60)*1.6;
+        if(i%5<2) rocks.push([x,y+k*.3,z,k*1.8,k,k*1.3,rnd(i)*3]);
+        else if(i%11===0) cypress.push([x,y+3*k,z,k,6*k,k]);
+        else bushes.push([x,y+k*.4,z,k,k*.7,k]);}
+      inst(new THREE.DodecahedronGeometry(1),'#9c8b73',rocks);
+      inst(new THREE.SphereGeometry(1,6,4),'#62703a',bushes);
+      inst(new THREE.ConeGeometry(.9,1,6),'#3f5530',cypress);
+    }
+
+    // Muralha contínua: panos que acompanham o relevo, com portas e torres.
+    {
+      const X0=-186, X1=146, Z0=-126, Z1=152, parts=[];
+      const tower=(x,z)=>addBox(7,18,7,matWallStone,x,groundHeight(x,z)+6,z);
+      const run=(ax,az,bx,bz,gate)=>{const len=Math.hypot(bx-ax,bz-az), n=Math.ceil(len/5), step=len/n;
+        for(let i=0;i<n;i++){const t=(i+.5)/n, x=ax+(bx-ax)*t, z=az+(bz-az)*t;
+          if(Math.abs((az===bz?x:z)-gate)<7) continue;
+          parts.push([x,z,az===bz?step+.3:3.2,az===bz?3.2:step+.3]);}
+        const m=Math.round(len/40);
+        for(let i=0;i<m;i++){const t=i/m; tower(ax+(bx-ax)*t, az+(bz-az)*t);}
+        [-8,8].forEach(o=>az===bz?tower(gate+o,az):tower(ax,gate+o));};
+      run(X0,Z0,X1,Z0,-16); run(X1,Z0,X1,Z1,78); run(X1,Z1,X0,Z1,-16); run(X0,Z1,X0,Z0,78);
+      const wallMesh=new THREE.InstancedMesh(new THREE.BoxGeometry(1,1,1),matWallStone,parts.length), d=new THREE.Object3D();
+      parts.forEach(([x,z,w,dp],i)=>{d.position.set(x,groundHeight(x,z)+3,z);d.scale.set(w,12,dp);d.updateMatrix();wallMesh.setMatrixAt(i,d.matrix);});
+      wallMesh.castShadow=!isMobile; wallMesh.receiveShadow=true; scene.add(wallMesh);
+    }
+
+    // 4) SISTEMA HIDRÁULICO — Siloé, canais assentados e aqueduto com
+    // pilares que nascem do terreno até o tabuleiro (nada suspenso).
+    const siloamGround = groundHeight(-34, 132);
+    const siloam = addBox(34, 1.0, 22, matWater, -34, siloamGround + 0.5, 132);
+    addBox(38, 2.4, 2.4, matWallStone, -34, siloamGround + 1.2, 120);
+    addBox(38, 2.4, 2.4, matWallStone, -34, siloamGround + 1.2, 144);
+    addBox(2.4, 2.4, 24, matWallStone, -53, siloamGround + 1.2, 132);
+    addBox(2.4, 2.4, 24, matWallStone, -15, siloamGround + 1.2, 132);
+    registerHit(siloam, 'Sistema Hidráulico • Sul da Cidade', 'Tanque de Siloé',
+      'Reservatório no extremo sul da cidade, com escadarias de acesso e bordas de pedra, alimentado pelas águas que vinham da fonte de Giom. Aguadeiros e peregrinos circulavam pelas margens.',
+      'A piscina e seus acessos foram remodelados ao longo dos períodos históricos.', [-4, 30, 184], [-34, siloamGround + 2, 132]);
+    const channelMat = new THREE.MeshStandardMaterial({color:'#4d8584',roughness:.35,metalness:.12});
+    const groundChannel = (pts) => {
+      for (let i = 0; i < pts.length - 1; i++) {
+        const [ax, az] = pts[i], [bx, bz] = pts[i + 1];
+        const n = Math.max(2, Math.ceil(Math.hypot(bx - ax, bz - az) / 4));
+        for (let k = 0; k < n; k++) {
+          const x = ax + (bx - ax) * (k + .5) / n, z = az + (bz - az) * (k + .5) / n;
+          const segm = addBox(2.4, .4, Math.hypot(bx - ax, bz - az) / n + .3, channelMat, x, groundHeight(x, z) + .25, z, false);
+          segm.rotation.y = Math.atan2(bx - ax, bz - az);
+        }
+      }
+    };
+    groundChannel([[78, -112], [72, -60], [66, -8]]);       // canal do setor norte
+    groundChannel([[30, 44], [8, 84], [-16, 116], [-30, 128]]); // descida para Siloé
+    const aqueductZ = 166, aqueductDeckY = 13;
+    addBox(145, 2.0, 3.2, matTempleMarble, -80, aqueductDeckY, aqueductZ);
+    addBox(145, .5, 1.6, channelMat, -80, aqueductDeckY + 1.2, aqueductZ, false);
+    for (let i = 0; i < 15; i++) {
+      const x = -150 + i * 10, gy = groundHeight(x, aqueductZ);
+      addBox(2.8, aqueductDeckY - gy, 3.2, matWallStone, x, (aqueductDeckY + gy) / 2 - .5, aqueductZ);
+      const arch = new THREE.Mesh(new THREE.TorusGeometry(3.6, .55, 6, 14, Math.PI), matTempleMarble);
+      arch.rotation.z = Math.PI; arch.position.set(x + 5, aqueductDeckY - 4.5, aqueductZ); scene.add(arch);
+    }
+
+    // 5) A paisagem de oliveiras é criada no bloco original, após declarar seus materiais.
+    // Pequenas parcelas agrícolas no vale meridional.
+    const fieldMat = new THREE.MeshStandardMaterial({color:'#87905a',roughness:1});
+    for(let i=0;i<24;i++){
+      const x=-180+(i%6)*16, z=190+Math.floor(i/6)*13;
+      const plot=addBox(11,.35,8,fieldMat,x,groundHeight(x,z)+.18,z,false);
+      for(let j=0;j<4;j++) addBox(.45,.7,.45,fieldMat,x-3.5+j*2.3,groundHeight(x-3.5+j*2.3,z)+.35,z,false);
+    }
+
+    // 6) PORTAS E VIAS DE ACESSO — marcos urbanos legíveis.
+    const gatePositions=[[-18,-126,'Porta Norte'],[-186,18,'Porta Ocidental'],[-28,152,'Porta Sul']];
+    gatePositions.forEach(([x,z,name])=>{
+      const gy=groundHeight(x,z);
+      const gate=addBox(12,12,5,matTempleMarble,x,gy+5,z);
+      addBox(15,1.5,7,matTempleMarble,x,gy+11.5,z);
+      addBox(3.2,8,5.4,x===-18?matRomanRed:matWood,x,gy+3.5,z);
+      registerHit(gate,'Defesa • Muralhas',name,'Porta da muralha com torres de flanco, por onde entravam peregrinos, mercadores e animais de carga.','Traçado defensivo esquemático do século I.',[x+34,gy+30,z+44],[x,gy+6,z]);
+    });
+
+    // Novos pontos de visitação e câmeras.
+    const newHistoricalPoints = [
+      ['water','Hidráulica • Sul da cidade','Piscina de Siloé','Reservatório e sistema de águas no extremo sul de Jerusalém.',[-4,30,184],[-34,2,132]],
+      ['kidron','Paisagem • Leste','Vale do Cedron','Depressão natural entre Jerusalém e o Monte das Oliveiras, com caminhos e áreas funerárias.',[205,62,80],[118,-4,25]],
+      ['hinnom','Paisagem • Sul','Vale de Hinom','Vale que contorna a cidade pelo sul e sudoeste, compondo uma das principais referências topográficas de Jerusalém.',[-5,58,220],[-15,-8,170]],
+      ['walls','Defesa • Perímetro','Muralhas e Portas','Circuito defensivo reconstruído de forma esquemática, com torres e acessos principais.',[10,100,250],[-20,8,12]],
+      ['groves','Paisagem • Monte das Oliveiras','Oliveiras e encostas orientais','Encostas cultivadas e caminhos a leste do Cedron, com vista para a cidade e o recinto do Templo.',[300,115,170],[220,25,-10]],
+      ['aqueduct','Infraestrutura • Sul','Aqueduto e abastecimento','Representação didática de estruturas de condução de água; o traçado e a cronologia exatos são discutidos.',[-125,42,235],[-80,10,166]]
+    ];
+    const addCameraButton = (id,label) => {
+      const b=document.createElement('button');b.dataset.cam=id;b.type='button';b.textContent=label;
+      document.querySelector('#bottom-dock .dock-group:first-child').appendChild(b);
+    };
+    addCameraButton('water','Piscina de Siloé');
+    addCameraButton('kidron','Vale do Cedron');
+    addCameraButton('hinnom','Vale de Hinom');
+    addCameraButton('walls','Muralhas & Portas');
+    addCameraButton('groves','Monte das Oliveiras');
+    addCameraButton('aqueduct','Aqueduto');
+
+    const addGroundHit = (x,z,w,d,tag,title,desc,note,camPos,target) => {
+      const hit = new THREE.Mesh(new THREE.BoxGeometry(w,1.2,d),new THREE.MeshBasicMaterial({transparent:true,opacity:0,depthWrite:false}));
+      hit.position.set(x,-1,z);scene.add(hit);
+      registerHit(hit,tag,title,desc,note,camPos,target);
+    };
+    addGroundHit(118,-5,44,180,'Paisagem • Leste','Vale do Cedron','Depressão natural entre Jerusalém e o Monte das Oliveiras.','A forma do vale foi simplificada para leitura da maquete.',[205,62,80],[118,-4,25]);
+    addGroundHit(-15,168,160,42,'Paisagem • Sul','Vale de Hinom','Vale meridional e sudoeste que contorna a cidade antiga.','Topografia interpretativa.',[-5,58,220],[-15,-8,170]);
+    addGroundHit(-80,166,150,14,'Infraestrutura','Aqueduto','Estrutura didática de condução de água.','Traçado e cronologia exatos são debatidos.',[-125,42,235],[-80,10,166]);
+
+    
+
+        // 5. CIDADE ALTA, MERCADO, OFICINAS E MURALHAS
+    const houseGeo = new THREE.BoxGeometry(1, 1, 1);
+    const upperLots = [];
+    const mansionSpots = [[-132,82],[-105,112],[-151,124],[-78,82],[-125,48],[-86,145],[-88,102],[-112,96],[-144,99]]; // + Anas, sinagoga, comunidade ascetica
+    for (let gx = -168; gx <= -72; gx += 13) {
+      for (let gz = 62; gz <= 148; gz += 13) {
+        if (gx > -156 && gx < -92 && gz > 6 && gz < 62) continue;      // palácio
+        if (mansionSpots.some(([mx, mz]) => Math.abs(gx - mx) < 15 && Math.abs(gz - mz) < 17)) continue; // mansões e suas frentes, sem casa sobre as figuras
+        if (gx > -68 && gx < -28) continue;                              // mercado
+        upperLots.push([gx, gz]);
+      }
+    }
+    const houseInst = new THREE.InstancedMesh(houseGeo, matAshlar, upperLots.length);
+    const roofInst = new THREE.InstancedMesh(houseGeo, matWallStone, upperLots.length);
+    const dummy = new THREE.Object3D();
+    upperLots.forEach(([gx, gz], hIdx) => {
+      const h = 4.6 + ((hIdx * 5) % 4);
+      const yBase = groundHeight(gx, gz) + 0.1;
+      dummy.rotation.set(0, ((hIdx * 7) % 5 - 2) * .04, 0);
+      dummy.position.set(gx + ((hIdx % 3) - 1) * 1.1, yBase + h / 2, gz);
+      dummy.scale.set(9.2, h, 9.2);
+      dummy.updateMatrix();
+      houseInst.setMatrixAt(hIdx, dummy.matrix);
+      dummy.position.y = yBase + h + 0.35;
+      dummy.scale.set(9.6, 0.7, 9.6);
+      dummy.updateMatrix();
+      roofInst.setMatrixAt(hIdx, dummy.matrix);
+    });
+    houseInst.castShadow = !isMobile; houseInst.receiveShadow = true;
+    roofInst.receiveShadow = true;
+    scene.add(houseInst, roofInst);
+
+    // Mercado & Oficinas (comércio, cerâmica, tecelagem, talha de pedra)
+    const marketGroup = new THREE.Group();
+    for (let i = 0; i < 8; i++) {
+      const mx = -56 + (i % 2) * 16;
+      const mz = 58 + Math.floor(i / 2) * 14;
+      const stall = new THREE.Mesh(new THREE.BoxGeometry(6.5, 0.35, 3.6), i % 2 === 0 ? matTyrianPurple : matRomanRed);
+      stall.position.set(mx, groundHeight(mx,mz)+0.18, mz); // estrado; o toldo é o do marketLife
+      marketGroup.add(stall);
+      const table = new THREE.Mesh(new THREE.BoxGeometry(5.2, 1.1, 2.2), matWood);
+      table.position.set(mx, groundHeight(mx,mz)+0.65, mz);
+      marketGroup.add(table);
+    }
+    scene.add(marketGroup);
+    registerHit(
+      marketGroup.children[0],
+      'Cotidiano & Economia • Cidade Baixa',
+      'Mercado, Oficinas de Pedra & Cerâmica',
+      'Ruas estreitas e pátios comerciais onde circulavam ânforas de azeite e vinho, vasos de calcário (valorizados por regras de pureza), pães, têxteis e escribas.',
+      'A economia combinava produção artesanal, câmbio de moedas, hospedagem de peregrinos, rotas mediterrâneas e tributação romana.',
+      [-18, 28, 128], [-48, 3, 78]
+    );
+
+    // Muralha única: o circuito instanciado que acompanha o relevo
+    // (as três caixas duplicadas da 2.9 foram removidas na v3).
+
+    // Oliveiras no Monte das Oliveiras
+    const trunkGeo = new THREE.CylinderGeometry(0.22, 0.48, 5.2, 9);
+    const crownGeo = new THREE.IcosahedronGeometry(2.35, 1);
+    const matTrunk = new THREE.MeshStandardMaterial({ color: '#59402b', roughness: 0.98 });
+    const oliveMats = [
+      new THREE.MeshStandardMaterial({color:'#596b3b',roughness:1}),
+      new THREE.MeshStandardMaterial({color:'#71804a',roughness:1}),
+      new THREE.MeshStandardMaterial({color:'#485b32',roughness:1})
+    ];
+    const trunks = new THREE.InstancedMesh(trunkGeo, matTrunk, 48);
+    const crowns = oliveMats.map(m=>new THREE.InstancedMesh(crownGeo,m,48));
+    for (let i = 0; i < 48; i++) {
+      const ox = 165 + ((i * 19) % 105);
+      const oz = -135 + ((i * 29) % 250);
+      const oy = groundHeight(ox,oz);
+      const lean = Math.sin(i*2.17)*.22;
+      dummy.position.set(ox, oy + 2.5, oz); dummy.rotation.set(0,lean,0); dummy.scale.set(.78+(i%4)*.08, .9+(i%3)*.12, .78+(i%5)*.06); dummy.updateMatrix();
+      trunks.setMatrixAt(i, dummy.matrix);
+      // Três massas de folhagem sobrepostas criam copas irregulares, menos facetadas e repetitivas.
+      for(let k=0;k<3;k++){
+        dummy.position.set(ox+(k-1)*1.05,oy+5.25+(k===1?.45:0),oz+(k===0?-.55:k===2?.55:0));
+        dummy.rotation.set(.12*k,lean+k*.8,.08*k);
+        dummy.scale.set(1.05+(i%3)*.08,.62+(k===1?.18:0),.88+(i%4)*.06); dummy.updateMatrix();
+        crowns[k].setMatrixAt(i,dummy.matrix);
+      }
+    }
+    scene.add(trunks,...crowns);
+
+    // Figuras articuladas simplificadas (religião, comércio, artes, soldados romanos e figuras de destaque)
+    const matLinen = new THREE.MeshStandardMaterial({ color: '#e6d8bd', roughness: 0.96 });
+    const matPriest = new THREE.MeshStandardMaterial({ color: '#f4eddb', roughness: 0.86 });
+    const matRoman = new THREE.MeshStandardMaterial({ color: '#8d3030', roughness: 0.82 });
+    const matHerod = new THREE.MeshStandardMaterial({ color: '#b58b42', metalness: 0.18, roughness: 0.68 });
+    const skinMat = new THREE.MeshStandardMaterial({color:'#a97855',roughness:.92});
+    const darkHairMat = new THREE.MeshStandardMaterial({color:'#34271e',roughness:1});
+    const beltMat = new THREE.MeshStandardMaterial({color:'#80603c',roughness:.9});
+    // Figura humana v3: proporção, rosto legível de perto, cabelo/barba ou
+    // cobertura de época, braços e pernas articulados em pivôs (a marcha e
+    // os gestos mexem os membros de verdade), vestimenta por função.
+    const personGeo = {
+      robe: new THREE.CylinderGeometry(.30, .56, 1.48, 10, 1),
+      over: new THREE.CylinderGeometry(.305, .575, 1.42, 10, 1, true),
+      shoulders: new THREE.SphereGeometry(.34, 10, 7),
+      neck: new THREE.CylinderGeometry(.105, .12, .18, 10),
+      head: new THREE.SphereGeometry(.205, 12, 9),
+      hair: new THREE.SphereGeometry(.218, 10, 7, 0, Math.PI * 2, 0, Math.PI * .62),
+      arm: new THREE.CylinderGeometry(.07, .10, .72, 8),
+      sleeve: new THREE.SphereGeometry(.13, 8, 6),
+      hand: new THREE.SphereGeometry(.085, 8, 6),
+      leg: new THREE.CylinderGeometry(.105, .12, .48, 8),
+      sandal: new THREE.BoxGeometry(.22, .09, .34),
+      belt: new THREE.CylinderGeometry(.335, .35, .105, 14),
+      sash: new THREE.BoxGeometry(.13, .82, .035),
+      nose: new THREE.ConeGeometry(.045, .13, 8),
+      eye: new THREE.SphereGeometry(.026, 8, 6),
+      beard: new THREE.SphereGeometry(.16, 10, 7),
+      turban: new THREE.TorusGeometry(.19, .085, 8, 16),
+      scarf: new THREE.SphereGeometry(.235, 10, 7, 0, Math.PI * 2, 0, Math.PI * .78),
+      helmet: new THREE.SphereGeometry(.24, 10, 7, 0, Math.PI * 2, 0, Math.PI * .55),
+      shield: new THREE.BoxGeometry(.55, .95, .08),
+      spear: new THREE.CylinderGeometry(.03, .03, 2.3, 8),
+      staff: new THREE.CylinderGeometry(.035, .045, 1.8, 8)
+    };
+    const stdM = (c, m = 0) => new THREE.MeshStandardMaterial({color: c, roughness: m ? .4 : .9, metalness: m});
+    const dress = (g, kind) => {
+      g.remove(g.children[1]); // tira o manto generico, que atravessava o traje
+      const add = (geo, c, x, y, z, m = 0) => { const o = new THREE.Mesh(geo, stdM(c, m)); o.position.set(x, y, z); g.add(o); return o; };
+      const cyl = (a, b, h, c, y, m) => add(new THREE.CylinderGeometry(a, b, h, 16, 1, true), c, 0, y, 0, m);
+      const box = (w, h, d, c, x, y, z, m) => add(new THREE.BoxGeometry(w, h, d), c, x, y, z, m);
+      const ring = (r, t, c, y, m) => add(new THREE.TorusGeometry(r, t, 8, 24), c, 0, y, 0, m).rotation.x = Math.PI / 2;
+      const cape = c => { const o = add(new THREE.CylinderGeometry(.36, .62, 1.4, 14, 1, true, Math.PI * .55, Math.PI * .9), c, 0, .9, -.06); o.material.side = THREE.DoubleSide; };
+      if (kind === 'herod') { cyl(.34, .57, 1.45, '#5b1a5e', .8); cape('#8c1420'); ring(.56, .045, '#e0b040', .12, .7); ring(.34, .04, '#e0b040', 1.02, .7); ring(.22, .035, '#f0c24a', 2.07, .8); ring(.27, .03, '#e0b040', 1.56, .7); }
+      if (kind === 'pilate') { cyl(.34, .55, 1.45, '#eee9dc', .8); cape('#a3151b'); for (const x of [-.14, .14]) box(.07, 1.2, .04, '#6a1b5c', x, .95, .47); ring(.54, .04, '#6a1b5c', .12); ring(.23, .022, '#6f7f3a', 2.05); }
+      if (kind === 'priest') { cyl(.3, .56, 1.5, '#f2efe4', .8); cyl(.35, .51, 1.0, '#23408e', .98); box(.46, .75, .05, '#c99a2e', 0, 1.02, .48, .5); box(.32, .32, .05, '#e0b040', 0, 1.3, .48, .7);
+        ['#b3202a','#2f8f4e','#2456b8','#d9a521'].forEach((c, r) => [-.08, 0, .08].forEach((x, k) => box(.055, .05, .03, c, x, 1.19 + r * .07, .515, .3)));
+        for (let i = 0; i < 14; i++) add(new THREE.SphereGeometry(.035, 6, 5), i % 2 ? '#e0b040' : '#7a2257', Math.cos(i * .449) * .5, .47, Math.sin(i * .449) * .5, i % 2 ? .7 : 0);
+        cyl(.19, .22, .24, '#f7f4ea', 2.17); box(.26, .07, .04, '#f0c24a', 0, 2.1, .22, .8); }
+      if (kind === 'annas') { cyl(.32, .56, 1.45, '#f2efe4', .8); cape('#23408e'); ring(.36, .05, '#7a2257', 1.05); box(.1, .6, .04, '#23408e', .08, .72, .47); cyl(.19, .22, .22, '#f7f4ea', 2.15); }
+      if (kind === 'jesus') { cyl(.3, .52, 1.45, '#efe6d2', .8); cape('#8e3b2f'); ring(.34, .04, '#7a5a38', 1.04); const s1 = box(.2, 1.25, .05, '#8e3b2f', -.02, 1.08, .43); s1.rotation.z = -.5;
+        for (const x of [-.4, .4]) box(.04, .16, .04, '#2b4a9a', x, .14, .34);
+        const h = add(new THREE.SphereGeometry(.235, 14, 10, Math.PI * .8, Math.PI * 1.4), '#3b2415', 0, 1.9, -.02); h.scale.y = 1.35; h.material.side = THREE.DoubleSide; }
+    };
+    const makePerson = (mat, x, y, z, scale = 1.35, opts = {}) => {
+      const g = new THREE.Group(); g.userData.isPerson = true;
+      const seated = !!opts.seated;
+      const robe = new THREE.Mesh(personGeo.robe, mat);
+      robe.position.y = seated ? .52 : .82; if (seated) robe.scale.y = .72; g.add(robe);
+      const overRobe = new THREE.Mesh(personGeo.over, opts.cloak || mat);
+      overRobe.position.y = seated ? .54 : .84; overRobe.rotation.y = .18;
+      if (seated) overRobe.scale.y = .72; g.add(overRobe);
+      const shoulders = new THREE.Mesh(personGeo.shoulders, mat);
+      shoulders.scale.set(1, .62, .78); shoulders.position.y = seated ? 1.12 : 1.48; g.add(shoulders);
+      const neck = new THREE.Mesh(personGeo.neck, skinMat); neck.position.y = seated ? 1.32 : 1.68; g.add(neck);
+      const headY = seated ? 1.55 : 1.91;
+      const head = new THREE.Mesh(personGeo.head, opts.skin || skinMat);
+      head.position.y = headY; head.scale.set(.92, 1.08, .98); g.add(head);
+      const nose = new THREE.Mesh(personGeo.nose, opts.skin || skinMat);
+      nose.position.set(0, headY - .02, .20); nose.rotation.x = Math.PI / 2; nose.userData.detail = true; g.add(nose);
+      for (const side of [-1, 1]) {
+        const eye = new THREE.Mesh(personGeo.eye, matDark);
+        eye.position.set(side * .072, headY + .035, .185); eye.userData.detail = true; g.add(eye);
+      }
+      for (const sx of [-.17, .17]) { const ear = new THREE.Mesh(personGeo.nose, opts.skin || skinMat); ear.position.set(sx, headY, 0); ear.userData.detail = true; g.add(ear); }
+      const mouth = new THREE.Mesh(personGeo.eye, stdM('#7a3b32')); mouth.scale.set(2.2, .6, 1); mouth.position.set(0, headY - .09, .19); mouth.userData.detail = true; g.add(mouth);
+      if (opts.beard) {
+        const beard = new THREE.Mesh(personGeo.beard, opts.beardMat || darkHairMat);
+        beard.position.set(0, headY - .17, .07); beard.scale.set(.95, 1.15, .9); g.add(beard);
+      }
+      if (opts.scarf) {
+        const scarf = new THREE.Mesh(personGeo.scarf, opts.scarf);
+        scarf.position.y = headY + .07; g.add(scarf);
+        const drape = new THREE.Mesh(personGeo.over, opts.scarf);
+        drape.scale.set(.62, .5, .62); drape.position.y = headY - .28; g.add(drape);
+      } else if (opts.turban) {
+        const turban = new THREE.Mesh(personGeo.turban, matPriest);
+        turban.rotation.x = Math.PI / 2; turban.position.y = headY + .13; g.add(turban);
+        const cap = new THREE.Mesh(personGeo.hair, matPriest);
+        cap.position.y = headY + .10; g.add(cap);
+      } else if (opts.helmet) {
+        const helmet = new THREE.Mesh(personGeo.helmet, new THREE.MeshStandardMaterial({color:'#9a8a72', metalness:.55, roughness:.45}));
+        helmet.position.y = headY + .05; g.add(helmet);
+      } else {
+        const hair = new THREE.Mesh(personGeo.hair, opts.headwear || darkHairMat);
+        hair.position.y = headY + .08; g.add(hair);
+      }
+      const limbs = {};
+      for (const side of [-1, 1]) {
+        const armPivot = new THREE.Group();
+        armPivot.position.set(side * .36, seated ? 1.14 : 1.50, .015);
+        const arm = new THREE.Mesh(personGeo.arm, mat); arm.position.y = -.34; armPivot.add(arm);
+        const cuff = new THREE.Mesh(personGeo.sleeve, mat); cuff.userData.detail = true; cuff.position.y = -.02; cuff.scale.set(.9, .8, .9); armPivot.add(cuff);
+        const hand = new THREE.Mesh(personGeo.hand, opts.skin || skinMat); hand.userData.detail = true; hand.position.y = -.72; armPivot.add(hand);
+        armPivot.rotation.z = side * -.14;
+        g.add(armPivot);
+        limbs[side < 0 ? 'armL' : 'armR'] = armPivot;
+        const legPivot = new THREE.Group();
+        legPivot.position.set(side * .17, seated ? .42 : .50, 0);
+        const leg = new THREE.Mesh(personGeo.leg, opts.legMat || beltMat); leg.position.y = -.24; legPivot.add(leg);
+        const sandal = new THREE.Mesh(personGeo.sandal, beltMat); sandal.position.set(0, -.455, .07); legPivot.add(sandal);
+        if (seated) legPivot.rotation.x = -1.25; legPivot.userData.detail = true;
+        g.add(legPivot);
+        limbs[side < 0 ? 'legL' : 'legR'] = legPivot;
+      }
+      const belt = new THREE.Mesh(personGeo.belt, beltMat); belt.position.y = seated ? .78 : 1.04; g.add(belt);
+      const sash = new THREE.Mesh(personGeo.sash, opts.sash || beltMat);
+      sash.position.set(.18, seated ? .92 : 1.17, .29); sash.rotation.z = -.12; sash.userData.detail = true; g.add(sash);
+      if (opts.staff) { const staff = new THREE.Mesh(personGeo.staff, matWood); staff.position.set(.62, .92, 0); g.add(staff); }
+      if (opts.shield) {
+        const shield = new THREE.Mesh(personGeo.shield, matRomanRed);
+        shield.position.set(-.52, .95, .18); shield.rotation.y = .25; g.add(shield);
+      }
+      if (opts.spear) { const spear = new THREE.Mesh(personGeo.spear, matWood); spear.position.set(.55, 1.15, 0); g.add(spear); }
+      if (opts.jar) {
+        const jar = new THREE.Mesh(new THREE.CylinderGeometry(.16, .26, .55, 10), matRomanRed);
+        jar.position.set(.30, (seated ? 1.62 : 1.98), 0); g.add(jar);
+      }
+      if (opts.teaching) { limbs.armR.rotation.x = -.85; limbs.armR.rotation.z = -.35; }
+      g.userData.limbs = limbs;
+      g.userData.gesturePhase = Math.random() * Math.PI * 2;
+      g.traverse(o => { if (o.isMesh) { o.castShadow = !isMobile && (o === robe || o === shoulders); o.receiveShadow = true; } });
+      g.userData.detailParts = []; g.traverse(o => { if (o.userData.detail) g.userData.detailParts.push(o); });
+      g.position.set(x, y, z); g.scale.setScalar(scale);
+      if (opts.ry) g.rotation.y = opts.ry;
+      scene.add(g); return g;
+    };
+
+    const walkers = [];
+    const paths = [
+      { ax: -45, az: 48, bx: 12, bz: 48, y: 0, mat: matLinen },
+      { ax: 12, az: 24, bx: 12, bz: -62, y: 16.4, mat: matPriest },
+      { ax: -62, az: -54, bx: -102, bz: -54, y: 0, mat: matRoman },
+      { ax: -64, az: 64, bx: -24, bz: 118, y: 0, mat: matLinen },
+      { ax: -150, az: 84, bx: -96, bz: 84, y: 0, mat: matLinen },
+      { ax: -132, az: 122, bx: -132, bz: 68, y: 0, mat: matPriest },
+      { ax: -98, az: 132, bx: -152, bz: 132, y: 0, mat: matLinen },
+      { ax: -150, az: 58, bx: -150, bz: 118, y: 0, mat: matLinen }
+    ];
+    for (let i = 0; i < (isMobile ? 36 : 72); i++) {
+      const p = paths[i % paths.length];
+      const fig = makePerson(p.mat, p.ax, groundHeight(p.ax,p.az)+0.08, p.az, 1.25 + (i % 3) * 0.12);
+      walkers.push({ fig, p, t: (i / 72), dir: i % 2 === 0 ? 1 : -1, speed: 0.016 + (i % 5) * 0.003, lane: ((i % 5) - 2) * 2.2 });
+    }
+
+
+    // VIDA URBANA — mercado, ofícios, peregrinos, famílias e transporte.
+    // Elementos adicionais em grupos leves, com densidade reduzida em dispositivos móveis.
+    const matCanvas = new THREE.MeshStandardMaterial({color:'#b58b56',roughness:.94,side:THREE.DoubleSide});
+    const matCanvasLight = new THREE.MeshStandardMaterial({color:'#d8c39b',roughness:.96,side:THREE.DoubleSide});
+    const matBasket = new THREE.MeshStandardMaterial({color:'#9a7040',roughness:1});
+    const matPottery = new THREE.MeshStandardMaterial({color:'#a95635',roughness:.88});
+    const matFruit = [new THREE.MeshStandardMaterial({color:'#8b3d2e'}),new THREE.MeshStandardMaterial({color:'#c28b35'}),new THREE.MeshStandardMaterial({color:'#66743b'})];
+    const matSkin2 = skinMat;
+    const marketLife = new THREE.Group();
+    for(let i=0;i<8;i++){
+      const mx=-56+(i%2)*16, mz=58+Math.floor(i/2)*14;
+      const poleGeo=new THREE.CylinderGeometry(.075,.09,3.1,8);
+      for(const sx of [-2.75,2.75]) for(const sz of [-1.35,1.35]){
+        const pole=new THREE.Mesh(poleGeo,matWood); pole.position.set(mx+sx,groundHeight(mx+sx,mz+sz)+1.55,mz+sz); marketLife.add(pole);
+      }
+      const canopy=new THREE.Mesh(new THREE.BoxGeometry(6.4,.16,3.45),i%2?matCanvas:matCanvasLight);
+      canopy.position.set(mx,groundHeight(mx,mz)+4.65,mz); canopy.rotation.z=(i%3-1)*.035; marketLife.add(canopy);
+      // Franja de tecido e pequenas abas para quebrar o perfil rígido da cobertura.
+      const valance=new THREE.Mesh(new THREE.BoxGeometry(6.35,.55,.12),i%2?matCanvasLight:matCanvas);
+      valance.position.set(mx,groundHeight(mx,mz+1.72)+4.28,mz+1.72); marketLife.add(valance);
+      for(let j=0;j<4;j++){
+        const vessel=new THREE.Mesh(new THREE.LatheGeometry([
+          new THREE.Vector2(0,.05),new THREE.Vector2(.22,.08),new THREE.Vector2(.34,.32),new THREE.Vector2(.31,.72),new THREE.Vector2(.18,.92),new THREE.Vector2(.12,1.02),new THREE.Vector2(.14,1.08)
+        ],12),matPottery);
+        vessel.position.set(mx-1.8+j*1.05,groundHeight(mx-1.8+j*1.05,mz+.15)+0.12,mz+.15); vessel.scale.set(.78,.82,.78); marketLife.add(vessel);
+      }
+      for(let j=0;j<3;j++){
+        const basket=new THREE.Mesh(new THREE.CylinderGeometry(.38,.3,.38,12),matBasket);
+        basket.position.set(mx-1.3+j*1.2,groundHeight(mx-1.3+j*1.2,mz-1.0)+0.19,mz-1.0); marketLife.add(basket);
+        const produce=new THREE.Mesh(new THREE.SphereGeometry(.19,8,7),matFruit[(i+j)%3]);
+        produce.position.set(mx-1.3+j*1.2,groundHeight(mx-1.3+j*1.2,mz-1.0)+0.45,mz-1.0); produce.scale.set(1,.72,1); marketLife.add(produce);
+      }
+    }
+    scene.add(marketLife);
+
+    // Pequenas cenas de trabalho: oleiro, vendedor, comprador, carregador e escriba.
+    const staticPeople=[];
+    const addCitizen=(x,z,material,scale=1.12,opts={})=>{const f=makePerson(material,x,groundHeight(x,z)+0.08,z,scale,opts);staticPeople.push(f);return f;};
+    const citizenMats=[matLinen,new THREE.MeshStandardMaterial({color:'#9b7652',roughness:.95}),new THREE.MeshStandardMaterial({color:'#6c6650',roughness:.95}),new THREE.MeshStandardMaterial({color:'#b5a078',roughness:.95}),matPriest];
+    const citizenSpots=[[-59,54],[-53,63],[-43,82],[-36,69],[-60,95],[-44,108],[-27,85],[-70,75],[-75,55],[-28,104],[-12,42],[-3,37],[-4,16],[8,5],[18,36],[22,50],[-95,30],[-108,42],[-128,80],[-139,65],[-95,115],[-80,128]];
+    for(let i=0;i<(isMobile?14:22);i++) addCitizen(citizenSpots[i][0],citizenSpots[i][1],citizenMats[i%citizenMats.length],.92+(i%4)*.08,{staff:i%7===0});
+
+    // Carro de duas rodas e jumento de carga, fundamentais no transporte urbano antigo.
+    const donkey=new THREE.Group();
+    const donkeyBody=new THREE.Mesh(new THREE.SphereGeometry(1,16,12),new THREE.MeshStandardMaterial({color:'#8a7158',roughness:1}));
+    donkeyBody.scale.set(1.0,.58,.48); donkeyBody.position.y=1.28; donkey.add(donkeyBody);
+    const donkeyNeck=new THREE.Mesh(new THREE.CylinderGeometry(.22,.34,.92,12),new THREE.MeshStandardMaterial({color:'#8a7158',roughness:1}));donkeyNeck.position.set(.72,1.63,0);donkeyNeck.rotation.z=-.38;donkey.add(donkeyNeck);
+    const donkeyHead=new THREE.Mesh(new THREE.SphereGeometry(.29,12,10),new THREE.MeshStandardMaterial({color:'#92775c',roughness:1}));donkeyHead.position.set(1.02,2.04,0);donkey.add(donkeyHead);
+    for(const side of [-1,1]){const ear=new THREE.Mesh(new THREE.ConeGeometry(.09,.48,8),donkeyHead.material);ear.position.set(1.0,2.42,side*.16);ear.rotation.z=-.12;donkey.add(ear);}
+    for(const x of [-.58,.58])for(const z of [-.25,.25]){const leg=new THREE.Mesh(new THREE.CylinderGeometry(.075,.09,.9,8),donkeyHead.material);leg.position.set(x,.48,z);donkey.add(leg);}
+    const pack=new THREE.Mesh(new THREE.BoxGeometry(.85,.55,.85),matCanvas);pack.position.set(.05,1.85,0);donkey.add(pack);
+    donkey.position.set(-20,groundHeight(-20,113),113);donkey.rotation.y=-.35;donkey.scale.setScalar(1.15);scene.add(donkey);
+
+    // Carro de carga com eixo, rodas e cestos.
+    const cart=new THREE.Group();
+    const cartBed=new THREE.Mesh(new THREE.BoxGeometry(2.5,.22,1.55),matWood);cartBed.position.y=1.25;cart.add(cartBed);
+    for(const side of [-1,1]){const wheel=new THREE.Mesh(new THREE.TorusGeometry(.58,.085,8,18),matWood);wheel.position.set(-.2,.72,side*.9);wheel.rotation.y=Math.PI/2;cart.add(wheel);}
+    const axle=new THREE.Mesh(new THREE.CylinderGeometry(.07,.07,2.0,8),matDark);axle.rotation.x=Math.PI/2;axle.position.set(-.2,.72,0);cart.add(axle);
+    for(let i=0;i<3;i++){const sack=new THREE.Mesh(new THREE.SphereGeometry(.42,10,8),i===1?matCanvas:matBasket);sack.scale.set(1,.75,.8);sack.position.set(.55,1.72,(i-1)*.43);cart.add(sack);}
+    cart.position.set(-77,groundHeight(-77,92),92);cart.rotation.y=.4;scene.add(cart);
+
+    // Pequeno forno/oficina de cerâmica e pilha de ânforas.
+    const kiln=new THREE.Group();
+    const kilnBody=new THREE.Mesh(new THREE.CylinderGeometry(1.25,1.5,2.2,14),matWallStone);kilnBody.position.y=1.1;kiln.add(kilnBody);
+    const kilnDome=new THREE.Mesh(new THREE.SphereGeometry(1.28,14,10,0,Math.PI*2,0,Math.PI/2),matPottery);kilnDome.position.y=2.2;kiln.add(kilnDome);
+    const kilnMouth=new THREE.Mesh(new THREE.BoxGeometry(.65,.75,.12),matDark);kilnMouth.position.set(0,.62,1.32);kiln.add(kilnMouth);
+    kiln.position.set(-83,groundHeight(-83,116),116);scene.add(kiln);
+
+    // Rebanho pequeno conduzido fora do eixo principal do mercado.
+    const goatMat=new THREE.MeshStandardMaterial({color:'#d4c7a8',roughness:1});
+    const herd=new THREE.Group();
+    for(let i=0;i<(isMobile?3:6);i++){
+      const goat=new THREE.Group();const body=new THREE.Mesh(new THREE.SphereGeometry(.48,10,8),goatMat);body.scale.set(1.15,.72,.62);body.position.y=.75;goat.add(body);
+      const head=new THREE.Mesh(new THREE.SphereGeometry(.22,10,8),goatMat);head.position.set(.48,1.0,0);goat.add(head);
+      for(const side of [-1,1]){const horn=new THREE.Mesh(new THREE.ConeGeometry(.07,.36,7),matWood);horn.position.set(.46,1.27,side*.13);horn.rotation.z=-.35;goat.add(horn);}
+      for(const x of [-.28,.28])for(const z of [-.2,.2]){const leg=new THREE.Mesh(new THREE.CylinderGeometry(.045,.055,.48,7),matWood);leg.position.set(x,.26,z);goat.add(leg);}
+      goat.position.set(-105+i*2.2,groundHeight(-105+i*2.2,137+(i%2)*2.1),137+(i%2)*2.1);herd.add(goat);
+    }
+    scene.add(herd);
+
+    // Destaques: Pôncio Pilatos no Palácio de Herodes (residência oficial
+    // em visita; sede habitual em Cesareia) e Herodes Antipas em visita
+    // à cidade durante as festas — não governa Jerusalém.
+    const pilateMarker = new THREE.Group();
+    const pilateFig = makePerson(matRoman, -116, palaceGround + 13.0, 40, 1.8, { cloak: matTyrianPurple });
+    const pilateBeacon = new THREE.Mesh(new THREE.ConeGeometry(1.4, 3.6, 4), matRomanRed);
+    pilateBeacon.rotation.x = Math.PI; pilateBeacon.position.set(-116, palaceGround + 19.5, 40);
+    pilateMarker.add(pilateBeacon);
+    scene.add(pilateMarker);
+    dress(pilateFig, 'pilate');
+
+    const antipasMarker = new THREE.Group();
+    const antipasFig = makePerson(matHerod, -88, groundHeight(-88, 20) + 0.45, 20, 1.55, { beard: true, cloak: matTyrianPurple });
+    const antipasBeacon = new THREE.Mesh(new THREE.ConeGeometry(1.4, 3.6, 4), matGoldLeaf);
+    antipasBeacon.rotation.x = Math.PI; antipasBeacon.position.set(-88, groundHeight(-88, 20) + 6.6, 20);
+    antipasMarker.add(antipasBeacon);
+    scene.add(antipasMarker);
+    dress(antipasFig, 'herod');
+    antipasFig.scale.setScalar(1.8);
+
+    // Inspector & câmeras
+    const inspector = document.getElementById('inspector');
+    const openInspector = (tag, title, desc, note) => {
+      document.getElementById('insp-tag').textContent = tag;
+      document.getElementById('insp-title').textContent = title;
+      document.getElementById('insp-desc').textContent = desc;
+      document.getElementById('insp-note').textContent = note || '';
+      inspector.dataset.context = 'Jerusalém c. 30 d.C. — reconstrução interpretativa; localização de certos edifícios e grupos é debatida.';
+      inspector.classList.add('visible');
+    };
+    document.getElementById('close-inspector').addEventListener('click', () => inspector.classList.remove('visible'));
+
+    const cams = {
+      hulda:{pos:[16,34,112],target:[14,9,40],tag:'Monte do Templo • Sul',title:'Portas de Hulda',desc:'Acessos ao sul, uma porta dupla e outra tripla, ligados a passagens que subiam até a esplanada. Muitos peregrinos entravam por ali.',note:'Reconstrução simplificada; a aparência das portas no período é parcialmente hipotética.'},
+      robinson:{pos:[-128,36,82],target:[-72,9,30],tag:'Monte do Templo • Sudoeste',title:'Arco de Robinson',desc:'Grande arco que sustentava uma escadaria monumental entre a rua e o Pórtico Real.',note:'Hoje resta o arranque do arco; o conjunto aqui é uma reconstituição.'},
+      tunnel:{pos:[30,105,230],target:[24,0,112],tag:'Água • Cidade de Davi',title:'Túnel de Ezequias',desc:'Canal escavado na rocha, com cerca de 530 m, que leva a água da fonte de Giom até Siloé. Já era antigo no ano 30.',note:'A linha azul indica na superfície um percurso subterrâneo, sem escala.'},
+      overview:   { pos: [205, 178, 225], target: [-10, 8, -10], tag: 'Jerusalém • c. 30 d.C.', title: 'Visão Geral da Cidade', desc: 'Monte do Templo elevado, Fortaleza Antônia a noroeste, Palácio Herodiano a oeste, Cidade Alta, mercado e Monte das Oliveiras além do Cedron.', note: 'Escala e proporções interpretativas para leitura urbana.' },
+      temple:     { pos: [96, 64, 96],    target: [12, 20, -22],  tag: 'Recinto Sagrado', title: 'Monte do Templo', desc: 'Plataforma herodiana com pórticos e o santuário do Segundo Templo em pedra clara.', note: 'Centro religioso e econômico da peregrinação.' },
+      antonia:    { pos: [-36, 56, -12],  target: [-84, 16, -72], tag: 'Guarnição Romana', title: 'Fortaleza Antônia', desc: 'Estrutura fortificada ligada ao controle militar romano sobre o recinto sagrado.', note: 'Base associada à presença de tropas em Jerusalém.' },
+      herodPalace:{ pos: [-55, 48, 92],   target: [-124, 14, 34], tag: 'Colina Ocidental', title: 'Palácio Herodiano', desc: 'Complexo palaciano com três torres defensivas usado por autoridades em visita à cidade.', note: 'Ponto de referência para audiências oficiais.' },
+      upper:      { pos: [-45, 58, 192],  target: [-118, 8, 102], tag: 'Bairro Residencial', title: 'Cidade Alta', desc: 'Casas de pedra com telhados planos, pátios internos, cisternas, micvaôt privados e residências de famílias sacerdotais ou abastadas.', note: 'Malha compacta adaptada ao declive.' },
+      market:     { pos: [-18, 28, 128],  target: [-48, 3, 78],   tag: 'Comércio & Artes', title: 'Mercado e Oficinas', desc: 'Bancas, vasos de pedra calcária, cerâmica, tecidos e circulação de peregrinos.', note: 'Atividade contínua nas vias de acesso ao Templo.' },
+      bethesda:   { pos: [126, 32, -56],  target: [86, 5, -96],   tag: 'Águas Rituais', title: 'Piscina de Betesda', desc: 'Reservatório ao norte do Templo integrado à rede hidráulica da cidade.', note: 'Espaço de purificação e convivência.' },
+      olives:     { pos: [145, 86, 130],  target: [215, 22, -15], tag: 'Vale do Cedron', title: 'Monte das Oliveiras', desc: 'Encosta a leste com olivais, trilhas e vista frontal para os muros do Templo.', note: 'Marco natural da paisagem de Jerusalém.' },
+      water:      { pos: [-4, 30, 184], target: [-34, 2, 132], tag: 'Sistema Hidráulico', title: 'Piscina de Siloé', desc: 'Reservatório no extremo sul da cidade, associado ao abastecimento de Jerusalém.', note: 'A configuração exibida é esquemática.' },
+      walls:      { pos: [10, 100, 250], target: [-20, 8, 12], tag: 'Defesa Urbana', title: 'Muralhas e Portas', desc: 'Circuito defensivo esquemático, com torres e acessos principais.', note: 'O traçado urbano do século I não deve ser confundido com as muralhas atuais.' },
+      groves:     { pos: [300, 115, 170], target: [220, 25, -10], tag: 'Paisagem • Leste', title: 'Oliveirais do Monte das Oliveiras', desc: 'Encostas cultivadas e caminhos a leste do Cedron.', note: 'Paisagem agrícola representativa da região.' },
+      aqueduct:   { pos: [-125, 42, 235], target: [-80, 10, 166], tag: 'Infraestrutura', title: 'Aqueduto e Abastecimento', desc: 'Representação didática de estruturas de condução de água.', note: 'Traçado e cronologia exatos variam nas reconstruções.' }
+    };
+
+    // Novos focos de leitura histórica: pátios, comércio, vida religiosa e periferia.
+    Object.assign(cams, {
+      royalStoa: {pos:[-18,42,78],target:[12,22,28],tag:'Comércio do Templo',title:'Pórtico Real',desc:'Grande basílica colunada no lado sul da esplanada. A reconstrução destaca a escala monumental e a circulação de peregrinos, cambistas e vendedores.',note:'A configuração arquitetônica é interpretativa; fontes antigas descrevem sua monumentalidade.'},
+      soreg: {pos:[70,38,24],target:[12,18,-18],tag:'Limite ritual',title:'Soreg e Pátios Internos',desc:'Balaustrada que marcava o limite de acesso aos espaços mais sagrados. O percurso prosseguia pelos pátios das Mulheres, de Israel e dos Sacerdotes.',note:'A maquete simplifica a disposição e os níveis de acesso.'},
+      priest: {pos:[55,42,18],target:[12,21,12],tag:'Ritual do Templo',title:'Pátio dos Sacerdotes e Altar',desc:'Área dos sacrifícios diários (tamid), realizados pela manhã e à tarde. A fumaça do altar seria um elemento visível na paisagem urbana.',note:'A cena ritual é uma representação educativa, não uma reconstituição litúrgica exata.'},
+      synagogue: {pos:[-112,44,111],target:[-112,6,96],tag:'Vida comunitária',title:'Sinagoga de bairro',desc:'Espaço de leitura, oração, ensino e reunião comunitária, distinto do Templo, único centro de sacrifícios.' ,note:'A localização é esquemática; não se atribui a esta posição um edifício arqueologicamente identificado.'},
+      essenes: {pos:[-155,34,115],target:[-142,5,105],tag:'Grupos judaicos',title:'Comunidade ascética (hipótese)',desc:'Ponto interpretativo para apresentar grupos ascéticos associados à Jerusalém do período. A existência de um bairro essênio precisamente neste setor não é consenso.',note:'Localização hipotética, não fato arqueológico estabelecido.'},
+      golgotha: {pos:[-220,42,-80],target:[-178,4,-105],tag:'Arredores • Noroeste',title:'Área de pedreira e execuções',desc:'Paisagem rochosa extramuros, próxima a uma via de acesso. A identificação exata do Gólgota e a configuração do entorno no ano 30 são discutidas.',note:'Reconstrução topográfica aproximada; não confundir com certeza arqueológica.'},
+      kidron: {pos:[205,62,80],target:[118,-4,25],tag:'Paisagem • Leste',title:'Vale do Cedron',desc:'Vale entre a cidade e o Monte das Oliveiras, com encostas, caminhos e áreas funerárias.',note:'Topografia interpretativa.'},
+      hinnom: {pos:[-5,58,220],target:[-15,-8,170],tag:'Paisagem • Sul',title:'Vale de Hinom',desc:'Encostas rochosas ao sul e sudoeste, com áreas funerárias e antigas pedreiras.',note:'Elementos de descarte e usos variaram ao longo do tempo.'}
+    });
+    const extraStops = [
+      ['hulda','Portas de Hulda'],['robinson','Arco de Robinson'],['tunnel','Túnel de Ezequias'],
+      ['royalStoa','Pórtico Real'],['soreg','Soreg & Pátios'],['priest','Pátio dos Sacerdotes'],
+      ['water','Piscina de Siloé'],['kidron','Vale do Cedron'],['hinnom','Vale de Hinom'],['synagogue','Sinagoga'],['essenes','Comunidade Ascética'],['golgotha','Pedreira / Gólgota']
+    ];
+    extraStops.forEach(([id,label])=>{
+      const b=document.createElement('button'); b.type='button'; b.dataset.cam=id; b.textContent=label;
+      document.querySelector('#bottom-dock .dock-group:first-child').appendChild(b);
+      if (isMobile && document.getElementById('mobile-panel')) document.getElementById('mobile-panel').appendChild(b);
+    });
+
+    let camAnim = null;
+    const goCam = (pos, target) => {
+      camAnim = { sp: camera.position.clone(), ep: new THREE.Vector3(...pos), st: controls.target.clone(), et: new THREE.Vector3(...target), prog: 0 };
+    };
+
+    document.querySelectorAll('[data-cam]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('[data-cam]').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        const c = cams[btn.dataset.cam];
+        if (c) { goCam(c.pos, c.target); openInspector(c.tag, c.title, c.desc, c.note); }
+      });
+    });
+
+
+    // Menu vertical funcional para celulares: reutiliza os botões originais e seus eventos.
+    const mobilePanel = document.getElementById('mobile-panel');
+    const mobileMore = document.getElementById('mobile-more');
+    if (mobilePanel && mobileMore && isMobile) {
+      const dockForMobile = document.getElementById('bottom-dock');
+      if (dockForMobile) dockForMobile.appendChild(mobileMore);
+      const heading = mobilePanel.querySelector('.panel-heading');
+      const cutawayButton = document.getElementById('btn-cutaway');
+      if (cutawayButton) mobilePanel.insertBefore(cutawayButton, heading);
+      const cameraButtons = Array.from(document.querySelectorAll('#bottom-dock [data-cam]'));
+      cameraButtons.slice(2).forEach(btn => mobilePanel.appendChild(btn));
+      const addDivider = () => {
+        const d=document.createElement('div');d.style.cssText='height:1px;background:rgba(196,158,92,.3);margin:4px 0;';
+        mobilePanel.appendChild(d);
+      };
+      addDivider();
+      const controlHeading=document.createElement('div');controlHeading.className='panel-heading';controlHeading.textContent='Personagens e controles';
+      mobilePanel.appendChild(controlHeading);
+      ['btn-jesus','btn-pilate','btn-antipas','btn-caiphas','btn-annas','btn-pause','btn-speed','btn-hud'].forEach(id=>{
+        const el=document.getElementById(id); if(el) mobilePanel.appendChild(el);
+      });
+      const sunRow=document.createElement('div');sunRow.className='panel-row';
+      sunRow.innerHTML='<span>☀️ Horário solar</span>';
+      const sun=document.getElementById('sun-slider');
+      if(sun) sunRow.appendChild(sun);
+      mobilePanel.appendChild(sunRow);
+
+      mobileMore.addEventListener('click',e=>{
+        e.stopPropagation();
+        const open=mobilePanel.classList.toggle('open');
+        mobileMore.textContent=open?'− Menos':'⋯ Mais';
+        mobileMore.setAttribute('aria-expanded',String(open));
+      });
+      document.addEventListener('pointerdown',e=>{
+        if(!mobilePanel.classList.contains('open')) return;
+        if(mobilePanel.contains(e.target)||mobileMore.contains(e.target)) return;
+        mobilePanel.classList.remove('open');
+        mobileMore.textContent='⋯ Mais';
+        mobileMore.setAttribute('aria-expanded','false');
+      },true);
+      mobilePanel.addEventListener('click',e=>{
+        if(e.target.closest('button') && !e.target.closest('#btn-pause') && !e.target.closest('#btn-speed') && !e.target.closest('#btn-hud')){
+          mobilePanel.classList.remove('open');mobileMore.textContent='⋯ Mais';mobileMore.setAttribute('aria-expanded','false');
+        }
+      });
+      document.getElementById('btn-hud').addEventListener('click',()=>{
+        mobilePanel.classList.remove('open');
+        mobileMore.textContent='⋯ Mais';
+        mobileMore.setAttribute('aria-expanded','false');
+      });
+    }
+
+
+    document.getElementById('btn-pilate').addEventListener('click', () => {
+      goCam([-104, palaceGround + 30, 86], [-116, palaceGround + 14, 40]);
+      openInspector(
+        'Destaque • Governador Romano',
+        'Pôncio Pilatos (Prefeito da Judeia, c. 26–36 d.C.)',
+        'Representante direto de Roma na província da Judeia, responsável pela ordem pública, cobrança de impostos imperiais e justiça capital.',
+        'Nota histórica: sua residência administrativa habitual era Cesareia Marítima; em Jerusalém, sobretudo nas festas, usava o Palácio de Herodes como residência oficial. O local exato do pretório é debatido.'
+      );
+    });
+
+    document.getElementById('btn-antipas').addEventListener('click', () => {
+      goCam([-58, groundHeight(-88, 20) + 22, 58], [-88, groundHeight(-88, 20) + 3, 20]);
+      openInspector(
+        'Destaque • Linhagem Herodiana',
+        'Herodes Antipas (Tetrarca da Galileia e Pereia)',
+        'Filho de Herodes, o Grande, governava a Galileia e a Pereia no tempo de Jesus — frequentemente chamado de "rei" nos Evangelhos, embora sem reinar sobre toda a Judeia.',
+        'Nota histórica: Herodes, o Grande já havia morrido em 4 a.C.; a Judeia era administrada por Roma, não por um rei de Israel.'
+      );
+    });
+
+    // Raycaster
+    const raycaster = new THREE.Raycaster(), pointer = new THREE.Vector2();
+    let dx = 0, dy = 0;
+    renderer.domElement.addEventListener('pointerdown', e => { dx = e.clientX; dy = e.clientY; });
+    renderer.domElement.addEventListener('pointerup', e => {
+      if (Math.hypot(e.clientX - dx, e.clientY - dy) > 6) return;
+      const rect = renderer.domElement.getBoundingClientRect();
+      pointer.x = ((e.clientX - rect.left) / rect.width) * 2 - 1; pointer.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+      raycaster.setFromCamera(pointer, camera);
+      const hits = raycaster.intersectObjects(interactive, true);
+      if (hits.length) {
+        const u = hits[0].object.userData;
+        if (u.title) {
+          camera.up.set(0,1,0);
+          camAnim = { sp: camera.position.clone(), ep: u.camPos.clone(), st: controls.target.clone(), et: u.target.clone(), prog: 0 };
+          openInspector(u.tag, u.title, u.desc, u.note);
+        }
+      }
+    });
+
+    // Corte arquitetônico 2D
+    const cutModal = document.getElementById('cutaway-modal');
+    const cutCtx = document.getElementById('cutaway-canvas').getContext('2d');
+    const cutCap = document.getElementById('cutaway-caption');
+    const cuts = {
+      temple:  { cap: 'Esplanada herodiana sobre muros de arrimo, pórticos colunados e santuário elevado.', draw: c => { c.fillStyle='#9e825a'; c.fillRect(0,128,344,42); c.fillStyle='#cbb18c'; c.fillRect(26,76,292,52); c.fillStyle='#f3ead8'; c.fillRect(108,36,128,40); c.fillStyle='#e3b857'; c.fillRect(104,30,136,7); }},
+      antonia: { cap: 'Fortaleza Antônia: base rochosa, pátio de manobras e torres angulares de vigilância.', draw: c => { c.fillStyle='#8c7352'; c.fillRect(0,130,344,40); c.fillStyle='#cbb18c'; c.fillRect(58,64,228,66); c.fillStyle='#8f2d2d'; c.fillRect(54,58,42,8); c.fillRect(248,58,42,8); }},
+      house:   { cap: 'Casa judaica de pátio: pátio central aberto, escada externa para o terraço e banhos rituais (miqvê).', draw: c => { c.fillStyle='#9e825a'; c.fillRect(0,132,344,38); c.fillStyle='#eadbc0'; c.fillRect(36,74,90,58); c.fillRect(218,74,90,58); c.fillStyle='#2b2219'; c.fillRect(126,104,92,28); }},
+      cistern: { cap: 'Cisternas escavadas na rocha e aquedutos mantinham Jerusalém durante a estação seca.', draw: c => { c.fillStyle='#7d6447'; c.fillRect(0,72,344,98); c.fillStyle='#3b7378'; c.fillRect(82,102,180,50); c.fillStyle='#eadbc0'; c.fillRect(156,36,32,68); }}
+    };
+    const drawCut = k => { cutCtx.clearRect(0,0,344,170); cuts[k].draw(cutCtx); cutCap.textContent = cuts[k].cap; };
+    document.getElementById('btn-cutaway').addEventListener('click', () => { cutModal.style.display = cutModal.style.display === 'block' ? 'none' : 'block'; drawCut('temple'); });
+    document.getElementById('close-cutaway').addEventListener('click', () => { cutModal.style.display = 'none'; });
+    document.querySelectorAll('#cutaway-tabs button').forEach(b => b.addEventListener('click', () => {
+      document.querySelectorAll('#cutaway-tabs button').forEach(x => x.classList.remove('active'));
+      b.classList.add('active'); drawCut(b.dataset.cut);
+    }));
+
+    // Sol, pausa, velocidade e HUD
+    const sunSlider = document.getElementById('sun-slider');
+    const updateSun = mins => {
+      const h = Math.floor(mins / 60), m = mins % 60;
+      document.getElementById('sun-time').textContent = `${String(h).padStart(2,'0')}:${String(m).padStart(2,'0')}`;
+      const t = (mins - 360) / 780;
+      const ang = t * Math.PI;
+      sunLight.position.set(Math.cos(ang) * 260, Math.max(24, Math.sin(ang) * 220), 125);
+      const dusk = THREE.MathUtils.clamp(1 - Math.min(t, 1 - t) / 0.25, 0, 1);
+      window.__sunMinutes = mins;
+      scene.background.set('#dcc8a8').lerp(new THREE.Color('#de8454'), dusk * 0.75);
+      scene.fog.color.copy(scene.background);
+      sunLight.color.set('#fff1d4').lerp(new THREE.Color('#ff944d'), dusk * 0.7);
+    };
+    sunSlider.addEventListener('input', e => updateSun(+e.target.value));
+    updateSun(+sunSlider.value);
+
+    let paused = false, speed = 1;
+    document.getElementById('btn-pause').addEventListener('click', e => { paused = !paused; e.target.textContent = paused ? '▶' : '⏸'; });
+    document.getElementById('btn-speed').addEventListener('click', e => { speed = speed === 1 ? 2 : speed === 2 ? 4 : 1; e.target.textContent = speed + 'x'; });
+    const topBar = document.getElementById('top-bar'), dock = document.getElementById('bottom-dock'), restoreBtn = document.getElementById('btn-restore-hud');
+    document.getElementById('btn-hud').addEventListener('click', () => { topBar.style.opacity = '0'; dock.style.display = 'none'; restoreBtn.style.display = 'block'; });
+    restoreBtn.addEventListener('click', () => { topBar.style.opacity = '1'; dock.style.display = 'flex'; restoreBtn.style.display = 'none'; });
+
+    // Redimensionamento robusto para iOS/WebView: orientação, barras do navegador
+    // e mudança real do viewport. Evita canvas antigo ocupando metade da tela.
+    let resizeQueued = false;
+    const resizeRenderer = () => {
+      if (resizeQueued) return;
+      resizeQueued = true;
+      requestAnimationFrame(() => {
+        resizeQueued = false;
+        const vv = window.visualViewport;
+        const w = Math.max(1, Math.round((vv && vv.width) || document.documentElement.clientWidth || window.innerWidth));
+        const h = Math.max(1, Math.round((vv && vv.height) || document.documentElement.clientHeight || window.innerHeight));
+        camera.aspect = w / h;
+        camera.updateProjectionMatrix();
+        renderer.setSize(w, h, false);
+        renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, window.__maxPR || (isMobile ? 1.15 : 2)));
+        renderer.domElement.style.width = '100%';
+        renderer.domElement.style.height = '100%';
+        renderer.domElement.style.display = 'block';
+        controls.update();
+      });
+    };
+    window.addEventListener('resize', resizeRenderer, {passive:true});
+    window.addEventListener('orientationchange', () => { [60, 220, 520].forEach(ms => setTimeout(resizeRenderer, ms)); }, {passive:true});
+    renderer.domElement.addEventListener('webglcontextlost', e => { e.preventDefault(); });
+    renderer.domElement.addEventListener('webglcontextrestored', () => { resizeRenderer(); renderer.shadowMap.needsUpdate = true; });
+    if (window.visualViewport) {
+      window.visualViewport.addEventListener('resize', resizeRenderer, {passive:true});
+      window.visualViewport.addEventListener('scroll', resizeRenderer, {passive:true});
+    }
+    if (window.ResizeObserver) {
+      const viewportObserver = new ResizeObserver(resizeRenderer);
+      viewportObserver.observe(container);
+    }
+    resizeRenderer();
+
+    // Celular: sombras calculadas só quando o sol muda.
+    if (isMobile) {
+      walkers.forEach(w => w.fig.traverse(o => { o.castShadow = false; }));
+      renderer.shadowMap.autoUpdate = false; renderer.shadowMap.needsUpdate = true;
+      document.getElementById('sun-slider')?.addEventListener('input', () => { renderer.shadowMap.needsUpdate = true; });
+    }
+
+    // LOCAIS: Portas de Hulda, Arco de Robinson e Túnel de Ezequias
+    const gateDark=new THREE.MeshStandardMaterial({color:'#2e2016',roughness:1});
+    [[0,2],[30,3]].forEach(([cx,n])=>{
+      for(let i=0;i<n;i++){const x=cx+(i-(n-1)/2)*5;
+        addBox(3.4,7,.5,gateDark,x,7.2,37.2,false);
+        const arch=new THREE.Mesh(new THREE.TorusGeometry(2,.45,6,12,Math.PI),matTempleMarble);arch.position.set(x,10.7,37.5);scene.add(arch);}
+      for(let k=0;k<8;k++) addBox(n*5+4,.5,1.6,matTempleMarble,cx,groundHeight(cx,44)+3.7-k*.48,38.4+k*1.5,false);
+    });
+    addBox(64,.3,14,matAshlar,15,groundHeight(15,56)+.15,56,false);
+    addBox(7,11,8,matWallStone,-78,5.5,28);
+    const rArch=new THREE.Mesh(new THREE.TorusGeometry(6,1.3,6,16,Math.PI),matWallStone);rArch.position.set(-71,8,28);rArch.scale.z=3;scene.add(rArch);
+    addBox(16,1.2,8,matTempleMarble,-72,14.6,28);
+    for(let k=0;k<14;k++) addBox(7,14-k,1.8,matAshlar,-78,(14-k)/2,33+k*1.8,false);
+    {
+      const curve=new THREE.CatmullRomCurve3([[84,96],[58,82],[52,116],[18,108],[10,142],[-20,132]].map(([x,z])=>new THREE.Vector3(x,groundHeight(x,z)+1,z)));
+      const water=new THREE.MeshBasicMaterial({color:'#3fa9d6'});
+      for(let i=0;i<=44;i++){const p=curve.getPoint(i/44),m=new THREE.Mesh(new THREE.BoxGeometry(1.4,.5,1.4),water);m.position.copy(p);scene.add(m);}
+      addBox(8,1,8,water,84,groundHeight(84,96)+.6,96,false);
+    }
+
+    // VIDA: peregrinos, animais, mercadores, carregadores de água e ronda romana (instanciados)
+    const crowd=[];
+    {
+      const routes={pilgrim:[[-30,122],[-16,100],[-16,62],[0,52],[0,48]],water:[[-32,120],[-8,116],[20,115],[62,115]],
+        guard:[[-64,-54],[-106,-54],[-106,-90],[-64,-90],[-64,-54]],top:[[74,-70],[74,14]],street:[[-44,62],[88,62]]};
+      const mk=(geo,color,n)=>{const m=new THREE.InstancedMesh(geo,new THREE.MeshStandardMaterial({color,roughness:1}),n);m.frustumCulled=false;scene.add(m);return m;};
+      const group=(route,n,kind,color,y)=>{
+        const animal=kind==='sheep';
+        const body=mk(animal?new THREE.BoxGeometry(.8,.8,1.5):new THREE.CylinderGeometry(.32,.55,1.9,7),color,n);
+        const head=mk(new THREE.SphereGeometry(animal?.36:.34,7,6),animal?'#5a4636':'#a9744f',n);
+        const extra=kind==='water'?mk(new THREE.CylinderGeometry(.22,.38,.7,8),'#a95635',n):kind==='guard'?mk(new THREE.BoxGeometry(.1,3.2,.1),'#4a3a28',n):null;
+        const pts=routes[route].map(p=>new THREE.Vector2(...p)), lens=pts.slice(1).map((p,i)=>p.distanceTo(pts[i]));
+        crowd.push({pts,lens,total:lens.reduce((a,b)=>a+b,0),n,body,head,extra,kind,y});
+      };
+      const k=isMobile?.6:1, q=v=>Math.round(v*k);
+      group('pilgrim',q(46),'walk','#e8ddc5'); group('pilgrim',q(12),'sheep','#efe9dc'); group('water',q(12),'water','#8a6a4a');
+      group('guard',q(10),'guard','#8d2f28'); group('top',q(8),'guard','#8d2f28',15.2); group('street',q(20),'walk','#7d5c78');
+    }
+    const crowdDummy=new THREE.Object3D(); let crowdClock=0;
+    const updateCrowd=dt=>{ crowdClock+=dt*(window.__shabbat?0.32:1); // Shabat: ritmo tranquilo
+      crowd.forEach((g,gi)=>{ for(let i=0;i<g.n;i++){
+        let d=((i/g.n)*g.total+crowdClock*(g.kind==='guard'?2.4:1.8)+gi*3)%g.total, s=0;
+        while(d>g.lens[s]){d-=g.lens[s];s++;}
+        const a=g.pts[s],b=g.pts[s+1],t=d/g.lens[s], side=g.kind==='guard'?0:((i*7)%5-2)*.8;
+        const dx=(b.x-a.x)/g.lens[s], dz=(b.y-a.y)/g.lens[s], x=a.x+(b.x-a.x)*t-dz*side, z=a.y+(b.y-a.y)*t+dx*side;
+        const y=(g.y||groundHeight(x,z))+Math.abs(Math.sin(crowdClock*6+i))*.12, ry=Math.atan2(dx,dz), sheep=g.kind==='sheep';
+        const put=(mesh,ox,oy,oz)=>{crowdDummy.position.set(x+ox*dz+oz*dx,y+oy,z-ox*dx+oz*dz);crowdDummy.rotation.set(0,ry,0);crowdDummy.updateMatrix();mesh.setMatrixAt(i,crowdDummy.matrix);};
+        put(g.body,0,sheep?.75:.95,0); put(g.head,0,sheep?1.15:2.2,sheep?.85:0);
+        if(g.extra) put(g.extra,g.kind==='guard'?.55:0,g.kind==='water'?2.75:1.7,0);
+      }
+      g.body.instanceMatrix.needsUpdate=g.head.instanceMatrix.needsUpdate=true; if(g.extra)g.extra.instanceMatrix.needsUpdate=true; });
+    };
+    updateCrowd(0);
+    // mercadores diante da praça sul
+    for(let i=0;i<7;i++){const x=-12+i*9,z=61,y=groundHeight(x,z);
+      addBox(4,.3,3,i%2?gateDark:matWallStone,x,y+2.9,z,false); addBox(3,1,1.4,matAshlar,x,y+.5,z,false);
+      makePerson(i%2?matLinen:matPriest,x,y,z-1.8,1.25);}
+
+    // PASSEIOS, QUALIDADE, TELA CHEIA E TECLADO / CONTROLE REMOTO
+    {
+      const host=(isMobile&&document.getElementById('mobile-panel'))||document.getElementById('bottom-dock');
+      const make=(label,fn,parent=host)=>{const b=document.createElement('button');b.type='button';b.textContent=label;b.addEventListener('click',e=>{e.stopPropagation();fn(b);});parent.appendChild(b);return b;};
+      const css=document.createElement('style');
+      css.textContent='button:focus-visible{outline:3px solid #6fd3ff}#tour-box{position:fixed;left:50%;top:8px;transform:translateX(-50%);z-index:90;box-sizing:border-box;width:min(420px,calc(100vw - 16px));background:#1b140ff2;color:#f6e7c6;border:1px solid #c49e5c;border-radius:12px;padding:9px 11px;font:13px/1.4 Inter,sans-serif}#tour-box[hidden]{display:none}#tour-box button{margin:7px 8px 0 0;min-height:36px;padding:5px 12px}@media(min-width:1600px){#bottom-dock button,#tour-box{font-size:19px}}';
+      document.head.appendChild(css);
+      const box=document.createElement('div');box.id='tour-box';box.hidden=true;document.body.appendChild(box);
+      const tours={
+        'Subida do peregrino':[['water','Antes de subir, muitos se purificavam nas águas.'],['tunnel','A água de Siloé vem da fonte de Giom.'],['hulda','A entrada pelas portas do sul.'],['soreg','A balaustrada marca o limite de acesso.'],['priest','No pátio interno, o altar dos sacrifícios.']],
+        'Poder e governo':[['antonia','A fortaleza vigiava o recinto do Templo.'],['herodPalace','O palácio na parte ocidental.'],['robinson','A escadaria monumental até o Pórtico Real.'],['royalStoa','A grande basílica do sul.']],
+        'Cidade e cotidiano':[['upper','Casas amplas da Cidade Alta.'],['market','Comércio e oficinas.'],['synagogue','Leitura, ensino e reunião.'],['bethesda','O reservatório ao norte.'],['olives','A cidade vista do Monte das Oliveiras.']]};
+      let timer;
+      const stop=()=>{clearTimeout(timer);box.hidden=true;};
+      const step=(name,i)=>{clearTimeout(timer);const t=tours[name];if(i>=t.length)return stop();
+        document.querySelector(`[data-cam="${t[i][0]}"]`)?.click();
+        document.getElementById('mobile-panel')?.classList.remove('open');
+        const more=document.getElementById('mobile-more');if(more)more.textContent='⋯ Mais';
+        box.hidden=false;box.textContent=`${name} (${i+1}/${t.length}): ${t[i][1]}`;box.appendChild(document.createElement('br'));
+        make('Próximo ▶',()=>step(name,i+1),box);make('Encerrar',stop,box);
+        timer=setTimeout(()=>step(name,i+1),14000);};
+      Object.keys(tours).forEach(n=>make('▶ '+n,()=>step(n,0)));
+      const levels=[['Baixa',.85,false],['Média',1.15,true],['Alta',1.5,true],['Ultra',2,true]];
+      let q=isMobile?1:2;
+      const quality=b=>{const [n,pr,sh]=levels[q];window.__maxPR=pr;renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,pr));
+        renderer.shadowMap.enabled=sh;renderer.shadowMap.needsUpdate=true;
+        sunLight.shadow.mapSize.set(q===0?512:q===1?1024:q===2?2048:4096,q===0?512:q===1?1024:q===2?2048:4096);
+        if(sunLight.shadow.map){sunLight.shadow.map.dispose();sunLight.shadow.map=null;}
+        if(window.__v3Quality)window.__v3Quality(q);
+        scene.traverse(o=>{if(o.material)[].concat(o.material).forEach(m=>m.needsUpdate=true);});b.textContent='⚙ Qualidade: '+n;};
+      quality(make('⚙',b=>{q=(q+1)%4;quality(b);}));
+      const root=document.documentElement, enter=root.requestFullscreen||root.webkitRequestFullscreen;
+      if(enter) make('⛶ Tela cheia',()=>{if(document.fullscreenElement||document.webkitFullscreenElement)(document.exitFullscreen||document.webkitExitFullscreen).call(document);else enter.call(root);});
+      window.addEventListener('keydown',e=>{
+        if(e.key==='Escape'){stop();document.getElementById('mobile-panel')?.classList.remove('open');document.activeElement?.blur();return;}
+        const arrows=['ArrowLeft','ArrowRight','ArrowUp','ArrowDown'], focus=document.activeElement;
+        if(e.key==='Tab'||e.target.type==='range')return;
+        if(focus&&focus.tagName==='BUTTON'&&arrows.includes(e.key)){
+          const list=[...document.querySelectorAll('button')].filter(b=>b.getClientRects().length);
+          const i=list.indexOf(focus), d=(e.key==='ArrowLeft'||e.key==='ArrowUp')?-1:1;
+          e.preventDefault();list[(i+d+list.length)%list.length].focus();return;}
+        if(e.key==='Enter'&&(!focus||focus===document.body)){e.preventDefault();[...document.querySelectorAll('#bottom-dock button')].find(b=>b.getClientRects().length)?.focus();return;}
+        const off=camera.position.clone().sub(controls.target), up=new THREE.Vector3(0,1,0);
+        if(e.key==='ArrowLeft')off.applyAxisAngle(up,.1);else if(e.key==='ArrowRight')off.applyAxisAngle(up,-.1);
+        else if(e.key==='ArrowUp'||e.key==='+')off.multiplyScalar(.9);else if(e.key==='ArrowDown'||e.key==='-')off.multiplyScalar(1.1);else return;
+        e.preventDefault();camAnim=null;camera.position.copy(controls.target).add(off);});
+    }
+
+    // ================================================================
+    // HIEROSOLYMA AETERNA 3.0 — A GRANDE RECONSTRUÇÃO
+    // Camada de reconstrução sobre a 2.9 preservada: Monte do Templo
+    // completo, sociedade, Jesus ensinando, figuras históricas, Shabat,
+    // menu por categorias e fusão de geometria estática p/ desempenho.
+    // ================================================================
+    const v3Detail = new THREE.Group(); scene.add(v3Detail);
+    const v3Animated = [];
+    const matBronze = new THREE.MeshStandardMaterial({color:'#7a5a34', metalness:.65, roughness:.42});
+    const matBlue = new THREE.MeshStandardMaterial({color:'#2e4a7a', roughness:.9});
+    const matTerracotta = new THREE.MeshStandardMaterial({color:'#a95635', roughness:.9});
+    const matLeaf = new THREE.MeshStandardMaterial({color:'#5c6e3c', roughness:1});
+    const matLeaf2 = new THREE.MeshStandardMaterial({color:'#71804a', roughness:1});
+    const matRock = new THREE.MeshStandardMaterial({color:'#9c8b73', roughness:1});
+    const matTent = new THREE.MeshStandardMaterial({color:'#c9b18a', roughness:1, side:THREE.DoubleSide});
+    const clothMats = ['#e8ddc5','#cbb894','#9b7652','#6c6650','#b5a078','#8a5a44','#44506b','#7d5c3a']
+      .map(c => new THREE.MeshStandardMaterial({color:c, roughness:.96}));
+    const skinMats = ['#a97855','#8a5f3f','#c08d63'].map(c => new THREE.MeshStandardMaterial({color:c, roughness:.92}));
+    let v3Seed = 7;
+    const rnd = () => { v3Seed = (v3Seed * 16807) % 2147483647; return (v3Seed - 1) / 2147483646; };
+    const pick = arr => arr[Math.floor(rnd() * arr.length)];
+
+    const person = (x, y, z, opts = {}) => {
+      const f = makePerson(opts.mat || pick(clothMats), x, y, z, opts.scale || (1.18 + rnd() * .22), {
+        beard: opts.beard ?? rnd() < .55, scarf: opts.scarf, turban: opts.turban,
+        helmet: opts.helmet, shield: opts.shield, spear: opts.spear, staff: opts.staff,
+        jar: opts.jar, seated: opts.seated, teaching: opts.teaching, ry: opts.ry || 0,
+        cloak: opts.cloak, sash: opts.sash, skin: pick(skinMats),
+        beardMat: opts.grey ? new THREE.MeshStandardMaterial({color:'#b8b0a2', roughness:1}) : undefined
+      });
+      f.traverse(o => { o.userData.noMerge = true; });
+      f.userData.baseArmL = f.userData.limbs.armL.rotation.x;
+      f.userData.baseArmR = f.userData.limbs.armR.rotation.x;
+      v3Animated.push(f);
+      return f;
+    };
+    const column = (x, y, z, h = 8, r = .8, mat = matTempleMarble) => {
+      addBox(r * 2.6, .6, r * 2.6, mat, x, y + .3, z);
+      addCylinder(r * .92, r * 1.12, h, mat, x, y + .6 + h / 2, z, 12);
+      addCylinder(r * 1.5, r * .95, .9, mat, x, y + .6 + h + .45, z, 12);
+      addBox(r * 2.9, .5, r * 2.9, mat, x, y + .6 + h + 1.15, z);
+    };
+    const plaque = (x, y, z, ry, lines, w = 4.6) => {
+      const c = document.createElement('canvas'); c.width = 256; c.height = 128;
+      const ctx = c.getContext('2d');
+      ctx.fillStyle = '#e9dcc0'; ctx.fillRect(0, 0, 256, 128);
+      ctx.strokeStyle = '#8a6f45'; ctx.lineWidth = 6; ctx.strokeRect(4, 4, 248, 120);
+      ctx.fillStyle = '#4a3823'; ctx.textAlign = 'center';
+      lines.forEach((ln, i) => { ctx.font = `${i === 0 ? '700 25px' : '20px'} Georgia,serif`;
+        ctx.fillText(ln, 128, 44 + i * 30); });
+      const tex = new THREE.CanvasTexture(c);
+      const m = new THREE.Mesh(new THREE.PlaneGeometry(w, w / 2),
+        new THREE.MeshStandardMaterial({map: tex, roughness: .9, side: THREE.DoubleSide}));
+      m.position.set(x, y, z); m.rotation.y = ry; scene.add(m); return m;
+    };
+    const instancedBoxes = (list, mat) => {
+      if (!list.length) return null;
+      const m = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), mat, list.length);
+      const d = new THREE.Object3D();
+      list.forEach(([x, y, z, sx, sy, sz, ry = 0], i) => {
+        d.position.set(x, y, z); d.scale.set(sx, sy, sz); d.rotation.set(0, ry, 0);
+        d.updateMatrix(); m.setMatrixAt(i, d.matrix);
+      });
+      m.castShadow = !isMobile; m.receiveShadow = true; scene.add(m); return m;
+    };
+    const stairs = (x, z, w, baseY, levels, rise, run, dirZ = 1, mat = matTempleMarble) => {
+      for (let i = 0; i < levels; i++)
+        addBox(w, rise, run, mat, x, baseY + (i + .5) * rise, z + dirZ * i * run, false);
+    };
+
+    // ---- Muros de arrimo: cantaria herodiana em blocos megalíticos ----
+    {
+      const blocks = [], tones = [[], [], []];
+      const face = (x0, z0, x1, z1, topY) => {
+        const len = Math.hypot(x1 - x0, z1 - z0), n = Math.floor(len / 6);
+        for (let i = 0; i < n; i++) {
+          const t = (i + .5) / n, x = x0 + (x1 - x0) * t, z = z0 + (z1 - z0) * t;
+          const gy = Math.min(groundHeight(x, z), 2), rows = Math.max(2, Math.floor((topY - gy) / 2.6));
+          for (let r = 0; r < rows; r++) {
+            const y = gy + 1.3 + r * 2.6, off = (r % 2) * 3;
+            tones[(i + r) % 3].push([x + (z1 - z0) / len * .35, y, z - (x1 - x0) / len * .35,
+              Math.abs(x1 - x0) > Math.abs(z1 - z0) ? 5.7 : .7, 2.45,
+              Math.abs(x1 - x0) > Math.abs(z1 - z0) ? .7 : 5.7]);
+          }
+        }
+      };
+      face(-66, 37.4, 90, 37.4, 15);       // sul
+      face(-66.4, -81, -66.4, 37, 15);     // oeste
+      face(90.4, -81, 90.4, 37, 15);       // leste, sobre o Cedron
+      face(-66, -81.4, 90, -81.4, 15);     // norte
+      ['#cbb18c', '#bfa67e', '#d6bd94'].forEach((c, i) =>
+        instancedBoxes(tones[i], new THREE.MeshStandardMaterial({color: c, roughness: .95})));
+      // contrafortes e cornija da esplanada
+      const butts = [];
+      for (let x = -60; x <= 84; x += 12) butts.push([x, 8, 38.2, 3, 16, 1.6]);
+      for (let z = -72; z <= 30; z += 12) { butts.push([-67.2, 8, z, 1.6, 16, 3]); butts.push([91.2, 8, z, 1.6, 16, 3]); }
+      instancedBoxes(butts, matWallStone);
+      addBox(158, 1.1, 2.2, matTempleMarble, 12, 15.9, 37.6);
+      addBox(2.2, 1.1, 120, matTempleMarble, -66.6, 15.9, -22);
+      addBox(2.2, 1.1, 120, matTempleMarble, 90.6, 15.9, -22);
+    }
+
+    // ---- Pórticos: Salomão (leste), norte e oeste ----
+    {
+      for (const px of [80, 85.5]) for (let z = -70; z <= 14; z += 7) column(px, 16.4, z, 7.6, .78);
+      addBox(11, 1.3, 96, matWood, 82.7, 26.6, -28);
+      addBox(11.6, .7, 97, matTempleMarble, 82.7, 27.6, -28);
+      for (const pz of [-72, -66.5]) for (let x = -56; x <= 80; x += 8) column(x, 16.4, pz, 7.2, .74);
+      addBox(146, 1.2, 11, matWood, 12, 26.0, -69.2);
+      for (const px of [-58, -52.5]) for (let z = -60; z <= 10; z += 7) column(px, 16.4, z, 7.2, .74);
+      addBox(11, 1.2, 82, matWood, -55.2, 26.0, -25);
+    }
+
+    // ---- Soreg, pátios internos e avisos ----
+    {
+      const posts = [];
+      for (let x = -44; x <= 68; x += 4) { posts.push([x, 17.6, 16, .5, 2.4, .5]); posts.push([x, 17.6, -58, .5, 2.4, .5]); }
+      for (let z = -58; z <= 16; z += 4) { posts.push([-44, 17.6, z, .5, 2.4, .5]); posts.push([68, 17.6, z, .5, 2.4, .5]); }
+      instancedBoxes(posts, matTempleMarble);
+      addBox(112, .45, .8, matTempleMarble, 12, 18.9, 16);
+      addBox(112, .45, .8, matTempleMarble, 12, 18.9, -58);
+      addBox(.8, .45, 74, matTempleMarble, -44, 18.9, -21);
+      addBox(.8, .45, 74, matTempleMarble, 68, 18.9, -21);
+      plaque(12, 18.6, 17.2, 0, ['ΜΗΔΕΝΑ ΑΛΛΟΓΕΝΗ', 'ΕΙΣΠΟΡΕΥΕΣΘΑΙ'], 5.2);
+      plaque(69.2, 18.6, -21, Math.PI / 2, ['ΜΗΔΕΝΑ ΑΛΛΟΓΕΝΗ', 'ΕΙΣΠΟΡΕΥΕΣΘΑΙ'], 5.2);
+      plaque(-45.2, 18.6, -21, -Math.PI / 2, ['SOREG', 'limite ritual'], 4.2);
+      // divisões dos pátios: Mulheres (leste), Israel, Sacerdotes
+      addBox(1.0, 2.6, 34, matAshlar, 40, 17.7, -4);
+      addBox(28, 2.6, 1.0, matAshlar, 54, 17.7, 13);
+      addBox(1.0, 2.6, 30, matAshlar, -16, 17.7, -2);
+      plaque(54, 19.6, 14.2, 0, ['PÁTIO DAS', 'MULHERES'], 4.4);
+      plaque(12, 19.6, 17.4, 0, ['PÁTIO DE ISRAEL', ''], 4.4);
+      // Portão de Nicanor, entre o Pátio das Mulheres e o de Israel
+      addBox(7, 8, 2.2, matTempleMarble, 40, 20.4, -4);
+      addBox(2.6, 5.6, 2.6, matBronze, 40, 19.2, -4);
+      addBox(8.4, 1.0, 3.2, matGoldLeaf, 40, 24.8, -4);
+      stairs(36, -4, 6, 16.4, 5, .42, 1.1, 1);
+    }
+
+    // ---- Santuário: fachada, portas douradas, altar e fumaça ----
+    {
+      addBox(30, 2.0, 4, matGoldLeaf, 12, 36.9, 2.5);              // friso dourado
+      addBox(31, 1.6, 3.2, matTempleMarble, 12, 38.2, 2.5); // frontão da fachada
+      addBox(7.5, 11, .8, matBronze, 12, 27.5, 6.2);               // portas monumentais
+      addBox(.5, 11, .95, matGoldLeaf, 12, 27.5, 6.25);
+      for (const sx of [-8.5, 8.5]) column(12 + sx, 16.4, 7.5, 12.5, 1.0);
+      // altar de bronze com rampa, sacerdotes e levitas
+      addBox(9, 1.2, 9, matBronze, 12, 22.4, 12);
+      const ramp = addBox(4, .7, 9, matWallStone, 12, 19.6, 19.5); ramp.rotation.x = -.42;
+      const fire = new THREE.Mesh(new THREE.ConeGeometry(1.7, 2.6, 10),
+        new THREE.MeshStandardMaterial({color:'#e07a2e', emissive:'#c6531a', emissiveIntensity:1.6, roughness:1}));
+      fire.position.set(12, 24.2, 12); fire.userData.noMerge = true; scene.add(fire);
+      v3Detail.userData.fire = fire;
+      for (let i = 0; i < 7; i++) {
+        const a = i / 7 * Math.PI * 2;
+        person(12 + Math.cos(a) * 9.5, 16.4, 12 + Math.sin(a) * 8.5,
+          {mat: matPriest, turban: true, beard: true, ry: Math.atan2(-Math.cos(a), -Math.sin(a)), sash: matBlue});
+      }
+      for (let i = 0; i < 6; i++) // levitas em coro
+        person(-6 + i * 3.4, 16.4, 24.5, {mat: matPriest, beard: i % 2 === 0, ry: Math.PI});
+      // trombeta sacerdotal no canto sudoeste (anúncio do Shabat)
+      const trumpeter = person(-60, 16.4, 31, {mat: matPriest, turban: true, beard: true, ry: -.7});
+      const trumpet = new THREE.Mesh(new THREE.CylinderGeometry(.09, .30, 2.6, 10), matGoldLeaf);
+      trumpet.position.set(-61.2, 19.6, 32.2); trumpet.rotation.z = 1.15; trumpet.rotation.y = -.7;
+      trumpet.userData.noMerge = true; scene.add(trumpet);
+      plaque(-57, 18.4, 34.8, Math.PI, ['TROMBETA', 'anúncio do Shabat'], 4.2);
+    }
+    // fumaça contínua e leve do sacrifício tamid
+    const smoke = new THREE.InstancedMesh(new THREE.SphereGeometry(1, 8, 6),
+      new THREE.MeshStandardMaterial({color:'#cfc4b2', transparent:true, opacity:.15, roughness:1, depthWrite:false}), 42);
+    smoke.frustumCulled = false; smoke.userData.noMerge = true; scene.add(smoke);
+
+    // ---- Corte de Pilatos no terraco + Antipas rodeado na rua ----
+    {
+      const ty = palaceGround + 13.05;
+      // colunata, piscinas e plantadores do terraco
+      for (let i = 0; i < 7; i++) {
+        const col = new THREE.Mesh(new THREE.CylinderGeometry(.55, .65, 7.5, 10), matTempleMarble);
+        col.position.set(-140 + i * 5.4, ty + 3.75, 18); scene.add(col);
+      }
+      addBox(38, .9, 4.5, matWood, -124, ty + 7.9, 18);
+      addBox(14, .7, 7, matWater, -136, ty + .35, 46, false);
+      addBox(14, .7, 7, matWater, -112, ty + .35, 52, false);
+      for (let i = 0; i < 6; i++) {
+        addBox(3.2, 1.1, 2.2, matAshlar, -142 + i * 6.4, ty + .55, 30);
+        const bush = new THREE.Mesh(new THREE.SphereGeometry(1.25, 8, 6), matLeaf);
+        bush.scale.y = .65; bush.position.set(-142 + i * 6.4, ty + 1.5, 30); scene.add(bush);
+      }
+      // oficiais, guardas e funcionarios ao redor de Pilatos (-116,40)
+      for (let i = 0; i < 6; i++) {
+        const a = -.7 + i * .42;
+        person(-116 + Math.sin(a) * 6.5, ty, 40 + Math.cos(a) * 5.5,
+          {beard: i % 2 === 0, ry: Math.PI + a, sash: i === 2 ? matTyrianPurple : undefined});
+      }
+      for (const [gx, gz] of [[-124, 34], [-108, 34], [-124, 47], [-108, 47]])
+        person(gx, ty, gz, {mat: matRoman, helmet: true, shield: true, spear: true, ry: Math.PI});
+      for (let i = 0; i < 4; i++)
+        person(-121 + i * 3.4, ty, 30.5, {ry: 0, jar: i % 2 === 0});
+      plaque(-124, ty + 10.5, 24, 0, ['PREFEITORIO', 'Pilatos em visita'], 5);
+      // Antipas na rua, rodeado: corte, guardas, servos e curiosos, pes nas lajes
+      const hy = groundHeight(-88, 20) + .45;
+      for (let i = 0; i < 7; i++) {
+        const a = -1.1 + i * .37;
+        const x = -88 + Math.sin(a) * 5.6, z = 20 + Math.cos(a) * 4.6;
+        person(x, groundHeight(x, z) + .45, z,
+          {beard: i % 2 === 0, ry: Math.PI + a, sash: i === 3 ? matTyrianPurple : undefined,
+           scarf: i === 5 ? pick(clothMats) : undefined});
+      }
+      for (const [gx, gz] of [[-95, 15], [-81, 15], [-95, 26], [-81, 26]])
+        person(gx, groundHeight(gx, gz) + .45, gz, {helmet: true, shield: true, spear: true, ry: Math.PI});
+      for (let i = 0; i < 5; i++) {
+        const x = -93 + i * 2.7;
+        person(x, groundHeight(x, 29) + .45, 29, {ry: Math.PI, jar: i === 1, scale: i === 4 ? .85 : 1.15});
+      }
+      plaque(-88, hy + 6.2, 13.5, 0, ['HERODES ANTIPAS', 'em visita a cidade'], 4.8);
+    }
+
+    // ---- Colunas do fundo do Monte do Templo (norte e oeste) ----
+    {
+      const colGeo = new THREE.CylinderGeometry(.6, .72, 9.0, 10);
+      const capGeo = new THREE.BoxGeometry(1.8, .8, 1.8);
+      const baseGeo = new THREE.BoxGeometry(1.8, .7, 1.8);
+      const spots = [];
+      for (let x = -52; x <= 92; x += 7) spots.push([x, -79]);
+      for (let z = -72; z <= 42; z += 7) spots.push([-54, z]);
+      for (const [cx, cz] of spots) {
+        const col = new THREE.Mesh(colGeo, matTempleMarble);
+        col.position.set(cx, 16.4 + 4.5, cz); col.castShadow = true; scene.add(col);
+        const cap = new THREE.Mesh(capGeo, matTempleMarble);
+        cap.position.set(cx, 16.4 + 9.3, cz); scene.add(cap);
+        const base = new THREE.Mesh(baseGeo, matTempleMarble);
+        base.position.set(cx, 16.4 + .35, cz); scene.add(base);
+      }
+    }
+
+    // ---- Arco de Robinson visivel + frente sul do Portico Real ----
+    {
+      const ay = groundHeight(-62, 66);
+      const arch = new THREE.Mesh(new THREE.TorusGeometry(7.5, 1.7, 10, 22, Math.PI), matAshlar);
+      arch.position.set(-56, ay + 7.5, 66); arch.rotation.y = Math.PI / 2;
+      arch.castShadow = true; scene.add(arch);
+      addBox(3.4, 9, 3.4, matAshlar, -56, ay + 4.5, 58.5);
+      addBox(3.4, 9, 3.4, matAshlar, -56, ay + 4.5, 73.5);
+      plaque(-56, ay + 17.5, 66, -Math.PI / 2, ['ARCO DE', 'Robinson'], 4.6);
+      plaque(15, 24.5, 84, 0, ['PORTICO REAL', 'cambistas e comercio'], 6.5);
+    }
+
+    // ---- Jesus ensinando no Monte das Oliveiras (cena discreta) ----
+    {
+      const jy = groundHeight(186, 6);
+      const jesus = person(186, jy + .1, 6, {
+        mat: new THREE.MeshStandardMaterial({color:'#d8c8a8', roughness:.97}),
+        cloak: new THREE.MeshStandardMaterial({color:'#8a6f4d', roughness:.97}),
+        beard: true, teaching: true, ry: -Math.PI / 2, scale: 1.32
+      });
+      jesus.name = 'jesus';
+      dress(jesus, 'jesus'); jesus.scale.setScalar(1.6);
+      window.__jesusPos = [186, Math.round(jy * 10) / 10, 6];
+      for (let i = 0; i < 13; i++) {
+        const a = -1.2 + i * .2, r = i % 3 === 0 ? 5.2 : 3.8;
+        const x = 186 - Math.cos(a) * r, z = 6 + Math.sin(a) * r;
+        person(x, groundHeight(x, z) + .1, z, {seated: i % 2 === 0, beard: i % 3 !== 1,
+          scarf: i === 5 || i === 9 ? pick(clothMats) : undefined,
+          ry: Math.atan2(186 - x, 6 - z), scale: i === 11 ? .82 : 1.15 + rnd() * .18});
+      }
+      for (const [ox, oz] of [[193, -4], [194, 16], [178, -8], [176, 20]]) {
+        const oy = groundHeight(ox, oz);
+        const trunk = new THREE.Mesh(new THREE.CylinderGeometry(.32, .55, 2.6, 7), matWood);
+        trunk.position.set(ox, oy + 1.3, oz); trunk.rotation.z = .14; scene.add(trunk);
+        for (let ci = 0; ci < 3; ci++) {
+          const canopy = new THREE.Mesh(new THREE.SphereGeometry(1.7 - ci * .3, 9, 7),
+            new THREE.MeshStandardMaterial({color: ci ? '#5c6e3c' : '#6b7f45', roughness: 1}));
+          canopy.scale.y = .62;
+          canopy.position.set(ox + (ci - 1) * 1.1, oy + 3.1 + ci * .35, oz + (ci % 2) * .9 - .4);
+          scene.add(canopy);
+        }
+      }
+      plaque(191, jy + 3.4, 6, -Math.PI / 2, ['JESUS ENSINANDO', 'Monte das Oliveiras'], 4.6);
+      const jesusBeacon = new THREE.Mesh(new THREE.ConeGeometry(1.15, 3.0, 4), matGoldLeaf);
+      jesusBeacon.rotation.x = Math.PI; jesusBeacon.position.set(186, jy + 6.4, 6);
+      jesusBeacon.userData.noMerge = true; scene.add(jesusBeacon);
+      window.__jesusBeacon = jesusBeacon;
+      window.__jesusBeaconY = jy + 6.4;
+      const jesusInfo = ['Sociedade \u2022 Monte das Oliveiras', 'Jesus de Nazar\u00e9',
+        'Pregador judeu da Galileia ensinando a disc\u00edpulos e ouvintes na encosta do Monte das Oliveiras, de frente para o Templo, em vestes simples de tecido natural. Os Evangelhos o situam ensinando no Templo durante o dia e passando as noites no Monte das Oliveiras (Jo\u00e3o 7:14; Lucas 21:37\u201338).',
+        'Representa\u00e7\u00e3o educativa de atividades descritas nos Evangelhos \u2014 n\u00e3o a reconstitui\u00e7\u00e3o de um acontecimento individual comprovado, sem di\u00e1logo ou data inventados.'];
+      registerHit(jesus.children[0], ...jesusInfo, [160, jy + 9, 28], [186, jy + 2, 6]);
+      registerHit(jesusBeacon, ...jesusInfo, [160, jy + 9, 28], [186, jy + 2, 6]);
+    }
+
+    // ---- Figuras historicas e grupos (restaurado na 3.2) ----
+    {
+      // Caifas e Anas diante das mansoes da Cidade Alta
+      const cy = groundHeight(-105, 121);
+      addBox(20, 8, 15, matAshlar, -105, cy + 4, 114);
+      addBox(21.5, .9, 16.5, matWallStone, -105, cy + 8.4, 114);
+      addBox(6, 5, .8, matDark, -105, cy + 2.5, 121.7, false);
+      dress(person(-105, cy + .1, 124, {mat: matPriest, beard: true, ry: 0, scale: 1.6}), 'priest');
+      for (let i = 0; i < 4; i++)
+        person(-111 + i * 3.4, groundHeight(-111 + i * 3.4, 127) + .1, 127, {beard: true, ry: Math.PI});
+      plaque(-105, cy + 10, 121, 0, ['JOSE CAIFAS', 'sumo sacerdote'], 5);
+      const ay2 = groundHeight(-88, 108);
+      addBox(16, 7, 13, matAshlar, -88, ay2 + 3.5, 102);
+      addBox(17.5, .9, 14.5, matWallStone, -88, ay2 + 7.4, 102);
+      dress(person(-88, ay2 + .1, 110, {mat: matPriest, beard: true, grey: true, ry: 0, scale: 1.55}), 'annas');
+      for (let i = 0; i < 3; i++)
+        person(-93 + i * 3.2, groundHeight(-93 + i * 3.2, 113) + .1, 113, {beard: true, ry: Math.PI});
+      plaque(-88, ay2 + 9, 108, 0, ['ANAS', 'ex-sumo sacerdote'], 4.6);
+      // Sinedrio
+      const sy = groundHeight(-82, 42);
+      addBox(22, 7.5, 16, matAshlar, -82, sy + 3.75, 42);
+      addBox(23.5, 1.0, 17.5, matWallStone, -82, sy + 8.0, 42);
+      addBox(10, 5.2, .8, matDark, -82, sy + 2.6, 50.2, false);
+      for (let i = 0; i < 7; i++) {
+        const a = -.9 + i * .3;
+        person(-82 + Math.sin(a) * 7.5, sy + .1, 54 + Math.cos(a) * 2.5,
+          {seated: true, beard: true, grey: i % 3 === 0, ry: Math.PI + a * .6});
+      }
+      plaque(-82, sy + 6.4, 50.8, 0, ['SINEDRIO', 'conselho'], 4.4);
+      // sinagoga (modelo de Gamla/Magdala): salao sem telhado (corte), bancos em degraus, colunas, mesa de leitura
+      const gy2 = Math.max(...[-121,-112,-103].flatMap(x => [89,96,103].map(z => groundHeight(x, z)))) + .2;
+      const B = (w,h,d,m,x,y,z) => addBox(w,h,d,m,-112+x,gy2+y,96+z);
+      B(20,3,16,matWallStone,0,-1.4,0);
+      B(20,6,.8,matAshlar,0,3,-7.6); B(.8,4,16,matAshlar,-9.6,2,0); B(.8,4,16,matAshlar,9.6,2,0);
+      for (const sx of [-6.2,6.2]) B(7.6,1.2,.8,matAshlar,sx,.7,7.6);
+      for (let k = 0; k < 3; k++) { const h = 1.8 - k*.55, o = k*.9;
+        B(18.4,h,.9,matTempleMarble,0,h/2,-6.7+o);
+        for (const sx of [-1,1]) B(.9,h,12,matTempleMarble,sx*(8.7-o),h/2,.6); }
+      for (const cx of [-4,4]) for (const cz of [-2.5,3]) { addCylinder(.4,.5,5,matTempleMarble,-112+cx,gy2+2.6,96+cz,10); B(1.3,.4,1.3,matTempleMarble,cx,5.3,cz); }
+      B(1.8,.8,1.1,matWood,0,.55,0); B(1.3,.15,.7,matTempleMarble,0,1.05,0);
+      person(-112, gy2+.1, 94.6, {beard: true, ry: 0, scarf: matTempleMarble, scale: 1.3});
+      for (let i = 0; i < 10; i++) { const sx = i < 5 ? -1 : 1;
+        person(-112+sx*7.8, gy2+.65, 92+(i%5)*2.3, {seated: true, beard: i%3 !== 0, ry: -sx*Math.PI/2, scale: 1.15}); }
+      plaque(-112, gy2 + 5, 88.9, 0, ['SINAGOGA', 'leitura e ensino'], 4.4);
+      // comunidade ascetica na encosta sudoeste, junto a Porta dos Essenios (hipotese)
+      const ey = groundHeight(-142, 105);
+      addBox(16, 6.5, 11, matAshlar, -144, ey + 3.25, 99);
+      addBox(17.5, .9, 12.5, matWallStone, -144, ey + 6.9, 99);
+      addBox(7, 4.4, .8, matDark, -144, ey + 2.2, 104.7, false);
+      addBox(9, 4.6, 8, matWallStone, -130, groundHeight(-130, 101) + 2.3, 101);
+      const my = groundHeight(-136, 111);
+      addBox(8, 1.6, 6, matAshlar, -136, my + .8, 111);
+      addBox(6.4, .5, 4.4, matWater, -136, my + 1.45, 111, false);
+      for (let s2 = 0; s2 < 3; s2++) addBox(2.2, .45, 1.1, matAshlar, -139.5, my + .5 + s2 * .45, 109.6 + s2 * .9);
+      for (let i = 0; i < 8; i++) {
+        const a = i / 8 * Math.PI * 2;
+        person(-142 + Math.cos(a) * 4.6, groundHeight(-142 + Math.cos(a) * 4.6, 113 + Math.sin(a) * 3.4) + .1,
+          113 + Math.sin(a) * 3.4, {mat: matPriest, seated: true, beard: true, ry: Math.atan2(-Math.cos(a), -Math.sin(a))});
+      }
+      addBox(3.6, .7, 2.2, matWood, -142, groundHeight(-142, 113) + .5, 113);
+      for (let i = 0; i < 5; i++)
+        person(-148 + i * 2.6, groundHeight(-148 + i * 2.6, 107) + .1, 107,
+          {mat: matPriest, beard: true, ry: .4, teaching: i === 2});
+      plaque(-142, ey + 8.6, 105, .3, ['COMUNIDADE', 'ascetica (?)'], 4.6);
+      window.__essenePos = [-142, Math.round(ey * 10) / 10, 107];
+      // fariseus e saduceus em debate junto ao portico oeste
+      for (let i = 0; i < 5; i++)
+        person(-50 + i * 2.3, 16.4, -34, {beard: true, ry: Math.PI, teaching: i === 2});
+      for (let i = 0; i < 4; i++)
+        person(-49 + i * 2.6, 16.4, -29.5, {beard: true, ry: 0, sash: matBlue});
+    }
+
+    // ---- Oficinas e comércio de rua ----
+    {
+      const trades = [
+        ['CERÂMICA', 72], ['PEDRA', 86], ['CARPINTARIA', 100], ['METALURGIA', 114], ['TECELAGEM', 128]
+      ];
+      for (const [label, z] of trades) {
+        const gy = groundHeight(-64, z);
+        addBox(9, 5.2, 10, matAshlar, -64, gy + 2.6, z);
+        addBox(10, .8, 11, matWallStone, -64, gy + 5.6, z);
+        addBox(5.5, 3.6, .7, matDark, -59.4, gy + 1.8, z, false);
+        plaque(-59.2, gy + 4.6, z, Math.PI / 2, [label, ''], 4.0);
+        person(-57.5, groundHeight(-57.5, z) + .08, z - 1.5, {beard: true, ry: -Math.PI / 2});
+        person(-57.5, groundHeight(-57.5, z) + .08, z + 2.2, {ry: -Math.PI / 2, scarf: z % 28 === 16 ? pick(clothMats) : undefined});
+      }
+      // ferramentas e mercadorias diante das oficinas
+      const goods = [], jars = [];
+      for (let i = 0; i < 40; i++) {
+        const z = 66 + rnd() * 70, x = -56 + rnd() * 3;
+        goods.push([x, groundHeight(x, z) + .5, z, 1.1 + rnd(), 1.0, 1.1 + rnd(), rnd()]);
+        jars.push([x + 1.6, groundHeight(x + 1.6, z) + .55, z + 1, .55, 1.1, .55]);
+      }
+      instancedBoxes(goods, matBasket);
+      instancedBoxes(jars, matTerracotta);
+      // escriba sob toldo e curtume no limite sul
+      const scY = groundHeight(-52, 138);
+      addBox(6, .3, 5, matCanvasLight, -52, scY + 3.4, 138, false);
+      person(-52, scY + .08, 138, {seated: true, beard: true, ry: .4});
+      const tanY = groundHeight(-8, 146);
+      addBox(10, 4.4, 8, matWallStone, -8, tanY + 2.2, 146);
+      plaque(-8, tanY + 5.4, 150.4, 0, ['CURTUME', 'limite da cidade'], 4.2);
+      // mercadorias da rua sul do Templo
+      const crates = [];
+      for (let i = 0; i < 34; i++) {
+        const x = -34 + rnd() * 104, z = 55 + rnd() * 5;
+        crates.push([x, groundHeight(x, z) + .55, z, 1.3, 1.1, 1.3, rnd() * .6]);
+      }
+      instancedBoxes(crates, matWood);
+    }
+
+    // ---- Betesda: cinco pórticos, enfermos e acompanhantes ----
+    {
+      const by = bethesdaGround + 2.6;
+      for (let x = 66; x <= 106; x += 6.7) { column(x, by, -109, 5.6, .62); column(x, by, -83, 5.6, .62); }
+      for (let z = -104; z <= -88; z += 5.3) { column(65, by, z, 5.6, .62); column(107, by, z, 5.6, .62); column(86, by, z, 5.6, .62); }
+      addBox(47, .9, 6, matWood, 86, by + 7.6, -109);
+      addBox(47, .9, 6, matWood, 86, by + 7.6, -83);
+      addBox(6, .9, 30, matWood, 65, by + 7.6, -96);
+      addBox(6, .9, 30, matWood, 107, by + 7.6, -96);
+      addBox(6.5, .9, 30, matWood, 86, by + 7.6, -96); // quinto pórtico, sobre o dique
+      stairs(86, -78, 8, bethesdaGround, 4, .65, 1.4, -1, matWallStone);
+      for (let i = 0; i < 9; i++) {
+        const x = 69 + (i % 3) * 7 + (i > 5 ? 24 : 0), z = -106 + Math.floor(i / 3) * 9;
+        addBox(2.6, .22, 1.3, matCanvas, x, by + .12, z, false);
+        person(x, by + .22, z, {seated: true, ry: rnd() * 3, scarf: i % 3 === 0 ? pick(clothMats) : undefined});
+        if (i % 2 === 0) person(x + 2.0, by, z + 1.2, {ry: -1.2});
+      }
+      plaque(86, by + 9.4, -79.5, 0, ['BETESDA', 'cinco pórticos'], 4.6);
+    }
+
+    // ---- Siloé: escadarias, aguadeiros e cisternas ----
+    {
+      for (let i = 0; i < 3; i++)
+        addBox(30 - i * 5, .8, 3.2, matWallStone, -34, siloamGround + .4 + i * .8, 118.5 - i * 2.6, false);
+      for (let i = 0; i < 8; i++) {
+        const x = -46 + i * 3.6, z = i % 2 ? 146.5 : 117.5;
+        person(x, groundHeight(x, z) + .08, z, {jar: i % 2 === 0, scarf: i % 3 === 0 ? pick(clothMats) : undefined, ry: i % 2 ? Math.PI : 0});
+      }
+      const cisterns = [];
+      for (let i = 0; i < 14; i++) {
+        const x = -150 + rnd() * 190, z = 60 + rnd() * 80;
+        if (x > -70 && x < 95 && z < 45) continue;
+        cisterns.push([x, groundHeight(x, z) + .45, z, 1.7, .9, 1.7]);
+      }
+      instancedBoxes(cisterns, matWallStone);
+      plaque(-34, siloamGround + 5.2, 147, 0, ['SILOÉ', 'águas de Giom'], 4.4);
+    }
+
+    // ---- Paisagem: Getsêmani, Oliveiras, túmulos, Gólgota ----
+    {
+      // Getsêmani: oliveiras antigas, prensa de azeite e abrigo rural
+      const gx = 168, gz = 38, gy = groundHeight(gx, gz);
+      for (let i = 0; i < 8; i++) {
+        const x = gx + (rnd() - .5) * 26, z = gz + (rnd() - .5) * 22, y = groundHeight(x, z);
+        const trunk = addCylinder(.42, .78, 3.6, matTrunk, x, y + 1.8, z, 9);
+        trunk.rotation.z = (rnd() - .5) * .35;
+        for (let k = 0; k < 3; k++) {
+          const crown = new THREE.Mesh(new THREE.IcosahedronGeometry(2.1, 1), k % 2 ? matLeaf : matLeaf2);
+          crown.position.set(x + (k - 1) * 1.3, y + 4.6 + (k === 1 ? .7 : 0), z + (k - 1) * .7);
+          crown.scale.set(1.15, .68, 1); crown.castShadow = !isMobile; scene.add(crown);
+        }
+      }
+      const press = new THREE.Mesh(new THREE.CylinderGeometry(1.7, 1.7, .8, 16), matRock);
+      press.position.set(gx - 6, groundHeight(gx - 6, gz + 8) + .4, gz + 8); scene.add(press);
+      const beam = addBox(7.5, .55, .8, matWood, gx - 6, groundHeight(gx - 6, gz + 8) + 2.1, gz + 8);
+      beam.rotation.z = .16;
+      addBox(7, 3.4, 6, matWallStone, gx + 9, groundHeight(gx + 9, gz - 7) + 1.7, gz - 7);
+      plaque(gx, gy + 6.5, gz + 13, -.5, ['GETSÊMANI', 'prensa de azeite'], 4.6);
+      // acampamento de peregrinos no Monte das Oliveiras
+      for (let i = 0; i < 9; i++) {
+        const x = 196 + (i % 3) * 13 + rnd() * 4, z = -62 + Math.floor(i / 3) * 15 + rnd() * 4;
+        const y = groundHeight(x, z);
+        const tent = new THREE.Mesh(new THREE.ConeGeometry(3.1, 3.4, 4), matTent);
+        tent.position.set(x, y + 1.7, z); tent.rotation.y = Math.PI / 4 + rnd() * .4;
+        tent.castShadow = !isMobile; scene.add(tent);
+        if (i % 2 === 0) person(x + 3.6, groundHeight(x + 3.6, z + 2) + .08, z + 2, {seated: i % 4 === 0, ry: -2});
+      }
+      // muros agrícolas e oliveiras adicionais da encosta
+      const fieldWalls = [], trunks2 = [], crowns2 = [];
+      for (let i = 0; i < 26; i++) {
+        const x = 158 + rnd() * 110, z = -130 + rnd() * 250;
+        fieldWalls.push([x, groundHeight(x, z) + .5, z, 9 + rnd() * 8, 1.0, .8, rnd() * .9 - .45]);
+      }
+      for (let i = 0; i < (isMobile ? 55 : 95); i++) {
+        const x = 150 + rnd() * 140, z = -145 + rnd() * 285, y = groundHeight(x, z), sc = .8 + rnd() * .55;
+        trunks2.push([x, y + 2.2 * sc, z, .8 * sc, 4.4 * sc, .8 * sc, rnd() * 3]);
+        crowns2.push([x, y + 5.4 * sc, z, 4.6 * sc, 2.6 * sc, 4.2 * sc, rnd() * 3]);
+        crowns2.push([x + 1.4 * sc, y + 4.7 * sc, z + .8, 3.4 * sc, 2.1 * sc, 3.1 * sc, rnd() * 3]);
+      }
+      instancedBoxes(fieldWalls, matRock);
+      instancedBoxes(trunks2, matTrunk);
+      {
+        const m = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1, 1), matLeaf, crowns2.length);
+        const d = new THREE.Object3D();
+        crowns2.forEach(([x, y, z, sx, sy, sz, ry], i) => {
+          d.position.set(x, y, z); d.scale.set(sx / 2, sy / 2, sz / 2); d.rotation.set(0, ry, 0);
+          d.updateMatrix(); m.setMatrixAt(i, d.matrix);
+        });
+        m.castShadow = !isMobile; m.receiveShadow = true; scene.add(m);
+      }
+      // túmulos escavados na rocha: Cedron e Hinom
+      const tombFaces = [], tombDoors = [];
+      for (let i = 0; i < 16; i++) {
+        const z = -52 + i * 9.5, x = 104 + (i % 3) * 7;
+        tombFaces.push([x, groundHeight(x, z) + 2.2, z, 1.6, 4.6, 6.4]);
+        tombDoors.push([x - .95, groundHeight(x, z) + 1.5, z, .5, 3.0, 2.0]);
+      }
+      for (let i = 0; i < 12; i++) {
+        const x = -96 + i * 12, z = 158 + (i % 2) * 6;
+        tombFaces.push([x, groundHeight(x, z) + 2.2, z, 6.4, 4.6, 1.6]);
+        tombDoors.push([x, groundHeight(x, z) + 1.5, z - .95, 2.0, 3.0, .5]);
+      }
+      instancedBoxes(tombFaces, matRock);
+      instancedBoxes(tombDoors, matDark);
+      plaque(112, groundHeight(112, 20) + 7, 20, -Math.PI / 2, ['TÚMULOS', 'do Cedron'], 4.4);
+      // Gólgota: pedreira extramuros junto à via (reconstrução interpretativa)
+      const qx = -178, qz = -105, qy = groundHeight(qx, qz);
+      const rockFaces = [], cutBlocks = [];
+      for (let i = 0; i < 7; i++)
+        rockFaces.push([qx + (i - 3) * 5.2, qy + 2.6 + (i % 3), qz - 4 + (i % 2) * 3, 5.4, 5.5 + (i % 3) * 2, 4.5, rnd() * .5]);
+      for (let i = 0; i < 14; i++)
+        cutBlocks.push([qx - 12 + rnd() * 26, groundHeight(qx - 12 + i, qz + 9) + .8, qz + 8 + rnd() * 6, 2.4, 1.6, 1.8, rnd()]);
+      instancedBoxes(rockFaces, matRock);
+      instancedBoxes(cutBlocks, matAshlar);
+      addBox(9, 5.5, 7, matRock, qx + 14, groundHeight(qx + 14, qz + 12) + 2.4, qz + 12);
+      addBox(2.2, 3.4, .7, matDark, qx + 14, groundHeight(qx + 14, qz + 12) + 1.7, qz + 15.8, false);
+      plaque(qx, qy + 9.5, qz + 6, .25, ['PEDREIRA / GÓLGOTA', 'local discutido'], 5.4);
+      // figueiras, videiras e arbustos nos quintais e encostas
+      const bushes = [];
+      for (let i = 0; i < (isMobile ? 90 : 160); i++) {
+        const x = -185 + rnd() * 430, z = -145 + rnd() * 320;
+        if (x > -70 && x < 95 && z > -85 && z < 42) continue; // fora da esplanada
+        const sc = .8 + rnd() * 1.7;
+        bushes.push([x, groundHeight(x, z) + sc * .45, z, sc * 1.7, sc, sc * 1.5, rnd() * 3]);
+      }
+      {
+        const m = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1, 1), matLeaf2, bushes.length);
+        const d = new THREE.Object3D();
+        bushes.forEach(([x, y, z, sx, sy, sz, ry], i) => {
+          d.position.set(x, y, z); d.scale.set(sx / 2, sy / 2, sz / 2); d.rotation.set(0, ry, 0);
+          d.updateMatrix(); m.setMatrixAt(i, d.matrix);
+        });
+        m.receiveShadow = true; scene.add(m);
+      }
+    }
+
+    // ---- Calçamento segmentado que acompanha o terreno ----
+    {
+      const slabs = [];
+      const street = (pts, w = 6.5) => {
+        for (let i = 0; i < pts.length - 1; i++) {
+          const [ax, az] = pts[i], [bx, bz] = pts[i + 1];
+          const n = Math.ceil(Math.hypot(bx - ax, bz - az) / 4.2);
+          for (let k = 0; k < n; k++) {
+            const x = ax + (bx - ax) * (k + .5) / n, z = az + (bz - az) * (k + .5) / n;
+            slabs.push([x, groundHeight(x, z) + .14, z, w, .28,
+              Math.hypot(bx - ax, bz - az) / n + .25, Math.atan2(bx - ax, bz - az)]);
+          }
+        }
+      };
+      street([[-72, -18], [-72, 60], [-70, 140]], 7);          // Tiropeon, ao pé do muro ocidental
+      street([[-66, 48], [0, 48], [88, 48]], 8);               // rua ao sul do Templo
+      street([[-48, 46], [-48, 124]], 6);                      // mercado
+      street([[-172, 78], [-96, 78], [-72, 78]], 6.5);         // Cidade Alta
+      street([[-30, 96], [40, 96], [82, 96]], 6.5);            // Cidade Baixa/Ofel
+      street([[96, 44], [132, 42], [166, 40], [205, 30]], 4.5); // caminho do Cedron às Oliveiras
+      street([[-186, 18], [-150, 24], [-110, 22], [-88, 20]], 6.5); // porta ocidental ao palácio
+      instancedBoxes(slabs, new THREE.MeshStandardMaterial({color:'#b39a72', roughness:1}));
+    }
+
+    // ---- Sociedade: famílias, idosos, crianças, peregrinos, oficiais ----
+    {
+      const scenes = [
+        [-44, 66], [-30, 84], [6, 66], [34, 74], [-96, 70], [-128, 104], [52, 104], [-18, 112]
+      ];
+      for (const [sx, sz] of scenes) {
+        person(sx, groundHeight(sx, sz) + .08, sz, {scarf: pick(clothMats), ry: rnd() * 3});
+        person(sx + 2.2, groundHeight(sx + 2.2, sz + 1) + .08, sz + 1, {beard: true, grey: rnd() < .4, staff: rnd() < .4, ry: rnd() * 3});
+        person(sx + 1.1, groundHeight(sx + 1.1, sz + 2.4) + .08, sz + 2.4, {scale: .78, ry: rnd() * 3});
+        person(sx - 2.0, groundHeight(sx - 2.0, sz + 1.6) + .08, sz + 1.6, {scale: .92, scarf: pick(clothMats), ry: rnd() * 3});
+      }
+      // oficiais do Templo e mestres ensinando nos pórticos
+      for (let i = 0; i < 5; i++)
+        person(-58 + i * 4.5, 16.4, -48, {mat: matPriest, turban: true, beard: true, ry: Math.PI / 2});
+      person(83, 16.4, 8, {beard: true, grey: true, teaching: true, ry: -Math.PI / 2});
+      for (let i = 0; i < 5; i++)
+        person(79.5, 16.4, 4.5 + i * 1.9, {seated: true, ry: Math.PI / 2});
+    }
+
+    // ---- Animais em movimento: caravana, carro de bois, pombas ----
+    const caravan = new THREE.Group(); caravan.traverse(o => { o.userData.noMerge = true; });
+    const caravanAnimals = [];
+    const makeDonkey = (load) => {
+      const g = new THREE.Group();
+      const bodyMat = new THREE.MeshStandardMaterial({color:'#8a7158', roughness:1});
+      const body = new THREE.Mesh(new THREE.SphereGeometry(1, 14, 10), bodyMat);
+      body.scale.set(.55, .52, 1.05); body.position.y = 1.25; g.add(body);
+      const neck = new THREE.Mesh(new THREE.CylinderGeometry(.20, .32, .9, 10), bodyMat);
+      neck.position.set(0, 1.62, .85); neck.rotation.x = .5; g.add(neck);
+      const head = new THREE.Mesh(new THREE.SphereGeometry(.30, 12, 10), bodyMat);
+      head.scale.set(.8, .85, 1.25); head.position.set(0, 1.98, 1.18); g.add(head);
+      for (const side of [-1, 1]) {
+        const ear = new THREE.Mesh(new THREE.ConeGeometry(.09, .5, 8), bodyMat);
+        ear.position.set(side * .17, 2.42, 1.02); ear.rotation.z = side * -.18; g.add(ear);
+        for (const lz of [-.62, .62]) {
+          const leg = new THREE.Mesh(new THREE.CylinderGeometry(.075, .09, .95, 8), bodyMat);
+          leg.position.set(side * .27, .48, lz); g.add(leg);
+        }
+      }
+      if (load) {
+        const pack = new THREE.Mesh(new THREE.BoxGeometry(1.15, .62, .95), matCanvas);
+        pack.position.y = 1.92; g.add(pack);
+        for (const side of [-1, 1]) {
+          const jar = new THREE.Mesh(new THREE.CylinderGeometry(.20, .30, .8, 10), matTerracotta);
+          jar.position.set(side * .62, 1.55, 0); g.add(jar);
+        }
+      }
+      g.traverse(o => { o.userData.noMerge = true; if (o.isMesh) o.castShadow = !isMobile; });
+      return g;
+    };
+    for (let i = 0; i < 5; i++) { const d = makeDonkey(i % 2 === 0); caravan.add(d); caravanAnimals.push(d); }
+    scene.add(caravan);
+    const caravanRoute = [[-72, 138], [-72, 80], [-72, 30], [-66, 48], [-20, 48], [30, 48], [72, 48]];
+    const oxCart = new THREE.Group();
+    {
+      const oxMat = new THREE.MeshStandardMaterial({color:'#7a5c42', roughness:1});
+      for (const side of [-1, 1]) {
+        const ox = new THREE.Group();
+        const body = new THREE.Mesh(new THREE.SphereGeometry(1.15, 14, 10), oxMat);
+        body.scale.set(.62, .66, 1.15); body.position.y = 1.45; ox.add(body);
+        const head = new THREE.Mesh(new THREE.SphereGeometry(.42, 12, 10), oxMat);
+        head.scale.set(.85, .9, 1.2); head.position.set(0, 1.72, 1.35); ox.add(head);
+        for (const hs of [-1, 1]) {
+          const horn = new THREE.Mesh(new THREE.ConeGeometry(.09, .85, 8), matAshlar);
+          horn.position.set(hs * .5, 2.15, 1.25); horn.rotation.z = hs * -1.15; ox.add(horn);
+        }
+        for (const lx of [-.34, .34]) for (const lz of [-.72, .72]) {
+          const leg = new THREE.Mesh(new THREE.CylinderGeometry(.10, .12, 1.05, 8), oxMat);
+          leg.position.set(lx, .53, lz); ox.add(leg);
+        }
+        ox.position.x = side * 1.05; oxCart.add(ox);
+      }
+      const bed = new THREE.Mesh(new THREE.BoxGeometry(2.9, .3, 3.6), matWood);
+      bed.position.set(0, 1.5, -3.4); oxCart.add(bed);
+      for (const side of [-1, 1]) {
+        const wheel = new THREE.Mesh(new THREE.TorusGeometry(.85, .11, 8, 20), matWood);
+        wheel.position.set(side * 1.55, .85, -3.4); wheel.rotation.y = Math.PI / 2; oxCart.add(wheel);
+        const sack = new THREE.Mesh(new THREE.SphereGeometry(.62, 10, 8), matCanvas);
+        sack.scale.set(1, .78, 1); sack.position.set(side * .7, 2.05, -3.4); oxCart.add(sack);
+      }
+      oxCart.traverse(o => { o.userData.noMerge = true; if (o.isMesh) o.castShadow = !isMobile; });
+      scene.add(oxCart);
+    }
+    const doves = new THREE.InstancedMesh(new THREE.ConeGeometry(.30, 1.05, 7),
+      new THREE.MeshStandardMaterial({color:'#f2ede2', roughness:1}), 24);
+    doves.frustumCulled = false; doves.userData.noMerge = true; scene.add(doves);
+    // lamparinas ao entardecer e poeira mediterrânea leve
+    const lamps = new THREE.InstancedMesh(new THREE.SphereGeometry(.30, 8, 6),
+      new THREE.MeshStandardMaterial({color:'#ffb84d', emissive:'#e07a1a', emissiveIntensity:2.2}), 60);
+    {
+      const d = new THREE.Object3D();
+      for (let i = 0; i < 60; i++) {
+        const x = -160 + rnd() * 250, z = -60 + rnd() * 200;
+        const y = (x > -66 && x < 90 && z > -81 && z < 37) ? 19.5 : groundHeight(x, z) + 3.4;
+        d.position.set(x, y, z); d.updateMatrix(); lamps.setMatrixAt(i, d.matrix);
+      }
+    }
+    lamps.visible = false; lamps.userData.noMerge = true; scene.add(lamps);
+    const dustGeo = new THREE.BufferGeometry();
+    {
+      const pts = new Float32Array(300 * 3);
+      for (let i = 0; i < 300; i++) {
+        pts[i * 3] = -190 + rnd() * 430; pts[i * 3 + 1] = 4 + rnd() * 46; pts[i * 3 + 2] = -130 + rnd() * 300;
+      }
+      dustGeo.setAttribute('position', new THREE.BufferAttribute(pts, 3));
+    }
+    const dust = new THREE.Points(dustGeo, new THREE.PointsMaterial({
+      color:'#e8d5ae', size:.55, transparent:true, opacity:.20, depthWrite:false}));
+    dust.userData.noMerge = true; scene.add(dust);
+
+    // ---- Shabat: modo de ambientação acionável ----
+    const shabbatGroup = new THREE.Group(); shabbatGroup.visible = false; scene.add(shabbatGroup);
+    {
+      const spots = [[-112, 108], [-96, 84], [-44, 76], [12, 82], [-132, 96], [38, 112]];
+      for (const [sx, sz] of spots) {
+        const gy = groundHeight(sx, sz);
+        const table = new THREE.Mesh(new THREE.BoxGeometry(3.6, .8, 2.2), matWood);
+        table.position.set(sx, gy + .75, sz); table.userData.noMerge = true; shabbatGroup.add(table);
+        for (let i = 0; i < 5; i++) {
+          const a = i / 5 * Math.PI * 2;
+          const f = person(sx + Math.cos(a) * 2.9, gy + .08, sz + Math.sin(a) * 2.2,
+            {seated: true, scarf: i % 2 ? pick(clothMats) : undefined, beard: i % 2 === 0,
+             ry: Math.atan2(-Math.cos(a), -Math.sin(a)), scale: i === 4 ? .8 : 1.2});
+          shabbatGroup.attach(f);
+        }
+      }
+    }
+    window.__shabbat = false;
+    const setShabbat = (on, btn) => {
+      window.__shabbat = on;
+      shabbatGroup.visible = on;
+      marketLife.visible = !on;
+      marketGroup.visible = !on;
+      if (btn) btn.textContent = on ? '🕯 Shabat: ligado' : '🕯 Shabat: desligado';
+      if (on) openInspector('Ambiente • Sábado', 'Shabat em Jerusalém',
+        'Comércio fechado, mercadores recolhidos e ritmo urbano tranquilo: famílias reunidas, leitura e ensino nas sinagogas, e o sacerdote anunciando o sábado com a trombeta no canto sudoeste do Templo.',
+        'Modo de ambientação — a cena principal não é alterada permanentemente.');
+    };
+
+    // ---- Câmeras v3 (corrigidas e novas) ----
+    Object.assign(cams, {
+      overview: {pos:[215,185,238], target:[-8,10,-8], tag:'Jerusalém • c. 30 d.C.', title:'Vista Geral da Cidade',
+        desc:'Monte do Templo dominante a leste, Fortaleza Antônia no canto noroeste, Palácio de Herodes e Cidade Alta na colina ocidental, Cidade Baixa e Ofel descendo ao sul, vales do Tiropeon, Cedron e Hinom, e o Monte das Oliveiras além do Cedron.',
+        note:'Reconstrução interpretativa em escala de maquete; localizações debatidas são sinalizadas nos painéis.'},
+      temple: {pos:[110,72,104], target:[12,20,-22], tag:'Recinto Sagrado', title:'Monte do Templo',
+        desc:'Plataforma herodiana sobre muros de arrimo de cantaria, Pátio dos Gentios com pórticos, soreg e pátios internos de acesso progressivo, santuário de mármore branco e ouro e altar com fumaça contínua dos sacrifícios diários.',
+        note:'Centro religioso, econômico e de peregrinação da cidade.'},
+      royalStoa: {pos:[-34,38,66], target:[16,21,25], tag:'Comércio do Templo', title:'Pórtico Real',
+        desc:'Basílica monumental ao sul da esplanada, com quatro fileiras de colunas coríntias descritas por Josefo. Cambistas trocavam moedas por siclos de Tiro e vendedores ofereciam animais para as oferendas.',
+        note:'A configuração arquitetônica é interpretativa; as fontes antigas destacam sua monumentalidade.'},
+      solomon: {pos:[48,27,-44], target:[82,19,-12], tag:'Pórtico Oriental', title:'Pórtico de Salomão',
+        desc:'Colunata oriental do Pátio dos Gentios, lugar de circulação, ensino e reunião. É aqui que a maquete situa a cena de Jesus ensinando a um pequeno grupo.',
+        note:'Referências do ensino no Templo: João 7:14; Lucas 21:37–38.'},
+      jesus: {pos:[160,groundHeight(186,6)+9,28], target:[186,groundHeight(186,6)+2,6], tag:'Sociedade • Monte das Oliveiras', title:'Jesus ensinando no Monte das Oliveiras',
+        desc:'Jesus de Nazaré, pregador judeu da Galileia, ensinando discípulos e ouvintes na encosta do Monte das Oliveiras, de frente para o Templo. Referências: João 7:14 e Lucas 21:37–38.',
+        note:'Representação educativa de atividades descritas nos Evangelhos, não a reconstituição de um acontecimento individual comprovado.'},
+      antonia: {pos:[-30,58,-6], target:[-86,16,-74], tag:'Guarnição Romana', title:'Fortaleza Antônia',
+        desc:'Cidadela de quatro torres junto ao canto noroeste do Templo, com pátios, escadarias, passarelas para a esplanada e soldados auxiliares romanos de prontidão.',
+        note:'A presença militar era proporcional, reforçada nas festas — Jerusalém não era uma cidade predominantemente romana.'},
+      lower: {pos:[-6,52,168], target:[16,4,92], tag:'Bairro Popular', title:'Cidade Baixa e Ofel',
+        desc:'Malha densa e irregular de casas simples de pedra e reboco, telhados planos, becos, escadarias, oficinas, hospedarias e cisternas descendo a encosta — contraste direto com as mansões da Cidade Alta.',
+        note:'A ocupação acompanhava a topografia, sem grade regular.'},
+      ophel: {pos:[86,44,168], target:[24,2,104], tag:'Encosta Sul', title:'Ofel e Cidade de Davi',
+        desc:'Encosta entre o Templo e Siloé, com casas escalonadas, canais e o caminho dos peregrinos que subiam das águas para as portas do sul.',
+        note:'Núcleo urbano antigo da cidade.'},
+      bethesda: {pos:[134,32,-50], target:[86,bethesdaGround+3,-96], tag:'Águas & Pórticos', title:'Tanque de Betesda',
+        desc:'Dois grandes reservatórios separados por um dique central, cercados por cinco pórticos cobertos. Enfermos e acompanhantes aguardavam junto às águas, com escadarias e bordas de pedra.',
+        note:'Complexo hidráulico monumental ao norte do Templo.'},
+      water: {pos:[-2,32,188], target:[-34,siloamGround+2,132], tag:'Sistema Hidráulico', title:'Tanque de Siloé',
+        desc:'Reservatório com escadarias e bordas de pedra no extremo sul, alimentado pelas águas de Giom. Aguadeiros, canais, cisternas e aquedutos completavam o abastecimento.',
+        note:'A forma exibida é uma reconstrução esquemática.'},
+      gethsemane: {pos:[128,42,96], target:[168,groundHeight(168,38)+3,38], tag:'Monte das Oliveiras', title:'Getsêmani',
+        desc:'Pequeno conjunto de oliveiras antigas com prensa de azeite e estruturas rurais, na encosta ocidental do Monte das Oliveiras, além do Cedron.',
+        note:'Paisagem agrícola, não uma floresta artificial.'},
+      olives: {pos:[315,125,165], target:[185,20,-20], tag:'Vale do Cedron', title:'Monte das Oliveiras',
+        desc:'Encosta mediterrânea de oliveiras, caminhos de terra, muros agrícolas, prensas de azeite e acampamentos temporários de peregrinos, com vista frontal para o Templo.',
+        note:'Marco natural e religioso da paisagem de Jerusalém.'},
+      artisans: {pos:[-34,34,128], target:[-60,groundHeight(-60,100)+3,100], tag:'Economia • Oficinas', title:'Artesãos e Oficinas',
+        desc:'Cerâmica, tornearia em pedra, carpintaria, metalurgia, tecelagem, escribas e curtumes nos limites da cidade — cada oficina com suas ferramentas, mercadorias e trabalhadores.',
+        note:'A economia de peregrinação sustentava grande parte da cidade.'},
+      pilgrims: {pos:[-40,36,176], target:[-16,4,96], tag:'Sociedade • Peregrinação', title:'Peregrinos',
+        desc:'Famílias e grupos subiam de Siloé e das portas do sul para o Templo, muitos se purificando antes, conduzindo animais para as oferendas e hospedando-se na cidade e nas encostas.',
+        note:'Nas festas, a população da cidade multiplicava-se.'},
+      soldiers: {pos:[-38,44,-24], target:[-80,18,-70], tag:'Administração Romana', title:'Soldados e Patrulhas',
+        desc:'Auxiliares romanos guardavam a Antônia, as passarelas do Templo e as portas, com escudos, lanças e rondas regulares — presença proporcional, reforçada nas festas.',
+        note:'A guarnição vigiava sobretudo o recinto sagrado.'},
+      priests: {pos:[52,40,34], target:[12,20,10], tag:'Vida Religiosa', title:'Sacerdotes e o Tamid',
+        desc:'Sacerdotes de linho realizavam os sacrifícios diários da manhã e da tarde no altar de bronze, com levitas em coro e a coluna de fumaça visível sobre a cidade.',
+        note:'Representação educativa do ritual, não reconstituição litúrgica exata.'},
+      caiphas: {pos:[-90,groundHeight(-105,121)+17,142], target:[-105,groundHeight(-105,121)+2,123],
+        tag:'Sociedade • Cidade Alta', title:'José Caifás, sumo sacerdote',
+        desc:'Sumo sacerdote c. 18–36 d.C., nomeado pelos romanos e genro de Anás. Presidiu o Sinédrio e controlava o culto do Templo, vivendo numa mansão da Cidade Alta com pátios, mosaicos, cisternas e banho ritual privado.',
+        note:'As mansões reúnem características documentadas, sem reproduzir uma casa específica.'},
+      pilate: {pos:[-104,palaceGround+30,86], target:[-116,palaceGround+14,40],
+        tag:'Política • Roma', title:'Pôncio Pilatos',
+        desc:'Prefeito romano da Judeia entre 26 e 36 d.C., com escolta, guardas e funcionários no Palácio de Herodes durante suas estadias em Jerusalém, sobretudo nas festas.',
+        note:'Sua residência administrativa habitual era Cesareia Marítima.'},
+      antipas: {pos:[-58,groundHeight(-88,20)+22,58], target:[-88,groundHeight(-88,20)+3,20],
+        tag:'Política • Visita', title:'Herodes Antipas',
+        desc:'Tetrarca da Galileia e da Pereia, presente em Jerusalém em visita durante as festas — não era o governante da cidade.',
+        note:'Chamado de “rei” nos Evangelhos, sem reinar sobre a Judeia.'},
+      annas: {pos:[-74,groundHeight(-88,108)+16,128], target:[-88,groundHeight(-88,108)+2,109],
+        tag:'Sociedade • Cidade Alta', title:'Anás, ex-sumo sacerdote',
+        desc:'Sumo sacerdote c. 6–15 d.C. e depois patriarca da aristocracia sacerdotal: cinco filhos e o genro Caifás ocuparam o cargo. Mesmo fora do posto, seguia sendo a figura mais influente do Templo.',
+        note:'Sua mansão ficava na Cidade Alta, entre as famílias sacerdotais abastadas.'},
+      sanhedrin: {pos:[-48,groundHeight(-82,42)+26,92], target:[-82,groundHeight(-82,42)+4,46],
+        tag:'Política • Conselho', title:'Sinédrio',
+        desc:'Conselho de anciãos, sacerdotes e escribas reunido em semicírculo. A localização exata de sua sala no ano 30 não é comprovada.',
+        note:'Espaço compatível com o contexto, sem certeza arqueológica de lugar.'},
+      market: {pos:[-16,34,132], target:[-50,groundHeight(-50,80)+3,80], tag:'Comércio & Artes', title:'Mercado e Ruas Comerciais',
+        desc:'Avenida pavimentada pelo Tiropeon e bancas de azeite, vinho, tâmaras, figos, especiarias, tecidos, lã, linho, cerâmica e ferramentas, com toldos, balcões, ânforas e cestos.',
+        note:'No Shabat, o comércio fecha — experimente o modo Shabat no menu Ambiente.'}
+    });
+    cams.antonia.target = [-86, antoniaGround + 16, -74];
+    cams.essenes = {pos:[-116,groundHeight(-142,105)+24,140], target:[-142,groundHeight(-142,105)+2,107],
+      tag:'Grupos judaicos', title:'Comunidade ascetica (hipotese)',
+      desc:'Casa comum, banho ritual (miqveh) e refeicao em comum de um grupo de linho branco, evocando os essenios descritos por Josefo. A existencia de um bairro essenio precisamente neste setor nao e consenso.',
+      note:'Localizacao hipotetica, nao fato arqueologico estabelecido.'};
+    cams.robinson = {pos:[-96,groundHeight(-62,66)+26,104], target:[-56,groundHeight(-62,66)+9,66],
+      tag:'Monte do Templo - Sudoeste', title:'Arco de Robinson',
+      desc:'Grande arco que sustentava a escadaria monumental entre a rua do Tiropeon e o Portico Real, sobre as lojas da frente sul.',
+      note:'Hoje resta o arranque do arco; o conjunto aqui e uma reconstituicao.'};
+    cams.herodPalace = {pos:[-52,palaceGround+42,98], target:[-124,palaceGround+13,34],
+      tag:'Colina Ocidental', title:'Palácio de Herodes',
+      desc:'Complexo palaciano com as torres Hípico, Fasael e Mariamne, pátios, jardins, piscinas e salões colunados. Residência oficial do prefeito romano em visita; a sede habitual de Pilatos era Cesareia Marítima.',
+      note:'As três torres marcavam o horizonte ocidental.'};
+    cams.upper = {pos:[-42,groundHeight(-118,102)+52,196], target:[-118,groundHeight(-118,102)+6,102],
+      tag:'Bairro Residencial', title:'Cidade Alta',
+      desc:'Mansões de dois pavimentos de famílias sacerdotais e abastadas, com pátios internos, colunatas, mosaicos, cisternas e banhos rituais privados, acompanhando a colina ocidental.',
+      note:'Padrão construtivo superior ao dos bairros populares.'};
+
+    // ---- Menu Explorar: Locais / Sociedade / Ambiente ----
+    {
+      const css = document.createElement('style');
+      css.textContent = `
+        #btn-explore{position:fixed;left:max(12px,env(safe-area-inset-left));top:calc(max(10px,env(safe-area-inset-top)) + 76px);z-index:14;
+          background:rgba(27,22,17,.92);border:1px solid rgba(196,158,92,.55);color:#f2d59b;border-radius:10px;
+          padding:9px 13px;font-size:12.5px;font-weight:700;cursor:pointer}
+        #explore-panel{position:fixed;left:max(12px,env(safe-area-inset-left));top:calc(max(10px,env(safe-area-inset-top)) + 122px);z-index:15;
+          width:min(302px,86vw);max-height:calc(100dvh - 230px);overflow-y:auto;display:none;flex-direction:column;gap:5px;
+          background:rgba(23,18,14,.96);border:1px solid rgba(196,158,92,.55);border-radius:13px;padding:11px;
+          box-shadow:0 16px 40px rgba(0,0,0,.5)}
+        #explore-panel.open{display:flex}
+        #explore-panel h3{font-family:Cinzel,serif;font-size:11px;letter-spacing:.14em;color:#c49e5c;margin:7px 2px 2px;text-transform:uppercase}
+        #explore-panel button{display:block;width:100%;text-align:left;min-height:38px;padding:8px 11px;font-size:12.5px;
+          background:rgba(246,237,224,.06);border:1px solid rgba(196,158,92,.28);border-radius:9px;color:#f6ede0;cursor:pointer}
+        #explore-panel button:active{background:rgba(196,158,92,.25)}
+        @media (max-width:680px){#btn-explore{top:auto;bottom:calc(76px + env(safe-area-inset-bottom))}
+          #explore-panel{top:auto;bottom:calc(124px + env(safe-area-inset-bottom));max-height:calc(100dvh - 190px)}}
+        @media (max-height:520px) and (orientation:landscape){#btn-explore{top:64px;bottom:auto}
+          #explore-panel{top:110px;bottom:auto;max-height:calc(100dvh - 180px)}}`;
+      document.head.appendChild(css);
+      const btn = document.createElement('button');
+      btn.id = 'btn-explore'; btn.type = 'button'; btn.textContent = '☰ Explorar';
+      btn.setAttribute('aria-expanded', 'false');
+      const panel = document.createElement('div');
+      panel.id = 'explore-panel'; panel.setAttribute('role', 'dialog');
+      panel.setAttribute('aria-label', 'Locais, sociedade e ambiente');
+      document.body.append(btn, panel);
+      const section = title => { const h = document.createElement('h3'); h.textContent = title; panel.appendChild(h); };
+      const item = (label, fn) => {
+        const b = document.createElement('button'); b.type = 'button'; b.textContent = label;
+        b.addEventListener('click', e => { e.stopPropagation(); fn(b); });
+        panel.appendChild(b); return b;
+      };
+      const go = id => { const c = cams[id]; if (!c) return;
+        goCam(c.pos, c.target); openInspector(c.tag, c.title, c.desc, c.note);
+        panel.classList.remove('open'); btn.setAttribute('aria-expanded', 'false'); };
+      section('Locais');
+      [['overview','Vista Geral'],['temple','Monte do Templo'],['royalStoa','Pórtico Real'],
+       ['solomon','Pórtico de Salomão'],['antonia','Fortaleza Antônia'],['herodPalace','Palácio de Herodes'],
+       ['upper','Cidade Alta'],['lower','Cidade Baixa'],['ophel','Ofel'],['bethesda','Tanque de Betesda'],
+       ['water','Tanque de Siloé'],['olives','Monte das Oliveiras'],['gethsemane','Getsêmani'],
+       ['kidron','Vale do Cedron'],['hinnom','Vale de Hinom'],['golgotha','Pedreira / Gólgota']]
+        .forEach(([id, label]) => { const b = item(label, () => go(id)); b.dataset.cam = id; });
+      section('Sociedade');
+      [['jesus','Jesus ensinando nas Oliveiras'],['priests','Sacerdotes e o Tamid'],['market','Mercado'],
+       ['artisans','Artesãos'],['pilgrims','Peregrinos'],['soldiers','Soldados'],
+       ['pilate','Pôncio Pilatos'],['caiphas','Caifás'],['annas','Anás'],['antipas','Herodes Antipas'],
+       ['sanhedrin','Sinédrio'],['synagogue','Sinagoga']]
+        .forEach(([id, label]) => { const b = item(label, () => go(id)); b.dataset.cam = id; });
+      section('Ambiente');
+      item('🕯 Shabat: desligado', b => setShabbat(!window.__shabbat, b));
+      item('☀️ Entardecer dourado', () => { sunSlider.value = 1050; updateSun(1050); });
+      item('☀️ Manhã (09:45)', () => { sunSlider.value = 585; updateSun(585); });
+      const qBtn = item('⚙ Qualidade', b => {
+        const existing = [...document.querySelectorAll('button')].find(x => /Qualidade:/.test(x.textContent));
+        if (existing) { existing.click(); b.textContent = '⚙ ' + existing.textContent.replace('⚙ ', ''); }
+      });
+      const existingQ = [...document.querySelectorAll('button')].find(x => /Qualidade:/.test(x.textContent));
+      if (existingQ) qBtn.textContent = '⚙ ' + existingQ.textContent.replace('⚙ ', '');
+      item('🏷 Placas: visíveis', b => {
+        const on = b.textContent.includes('visíveis');
+        scene.traverse(o => { if (o.isMesh && o.material && o.material.map && o.geometry &&
+          o.geometry.type === 'PlaneGeometry' && o.material.side === THREE.DoubleSide) o.visible = !on; });
+        b.textContent = on ? '🏷 Placas: ocultas' : '🏷 Placas: visíveis';
+      });
+      btn.addEventListener('click', e => {
+        e.stopPropagation();
+        const open = panel.classList.toggle('open');
+        btn.setAttribute('aria-expanded', String(open));
+      });
+      document.addEventListener('pointerdown', e => {
+        if (panel.classList.contains('open') && !panel.contains(e.target) && e.target !== btn) {
+          panel.classList.remove('open'); btn.setAttribute('aria-expanded', 'false');
+        }
+      }, true);
+      // Jesus no rol fixo de personagens (barra inferior / painel móvel)
+      for (const [bid, cam] of [['btn-caiphas', 'caiphas'], ['btn-annas', 'annas']]) {
+        const bb = document.getElementById(bid);
+        if (bb) {
+          bb.style.cssText = 'background:linear-gradient(135deg,#3d3423,#6b5a35);color:#f0e2c4;font-weight:700;border-color:#a98d55';
+          bb.addEventListener('click', () => go(cam));
+        }
+      }
+      const jesusBtn = document.getElementById('btn-jesus');
+      if (jesusBtn) {
+        jesusBtn.style.cssText = 'background:linear-gradient(135deg,#8a6a2f,#c49e5c);color:#1b1409;font-weight:800;border-color:#e2be76';
+        jesusBtn.addEventListener('click', () => go('jesus'));
+      }
+    }
+
+    // ---- Fusão de geometria estática (desempenho no aparelho fraco) ----
+    { // assenta cada figura sobre o piso visivel (lajes, patios, terracos)
+      scene.updateMatrixWorld(true);
+      const people = [], solids = [];
+      scene.traverse(o => { if (o.userData.isPerson) people.push(o);
+        if (o.isMesh) { let p = o; while (p && !p.userData.isPerson) p = p.parent; if (!p) solids.push(o); } });
+      const ray = new THREE.Raycaster(), down = new THREE.Vector3(0, -1, 0);
+      for (const f of people) {
+        ray.set(new THREE.Vector3(f.position.x, f.position.y + 2.6, f.position.z), down); ray.far = 2.6;
+        const hit = ray.intersectObjects(solids, false)[0];
+        if (hit && hit.point.y > f.position.y + .1) f.position.y = hit.point.y;
+      }
+    }
+    const mergeStats = {before: 0, after: 0, mergedMeshes: 0};
+    {
+      scene.updateMatrixWorld(true);
+      const excluded = new Set();
+      const mark = root => { if (root) root.traverse(o => excluded.add(o)); };
+      interactive.forEach(mark);
+      [marketGroup, marketLife, shabbatGroup, v3Detail, herd, donkey, cart,
+       pilateFig, antipasFig, pilateMarker, antipasMarker, terrain].forEach(mark);
+      walkers.forEach(w => mark(w.fig));
+      staticPeople.forEach(mark);
+      v3Animated.forEach(mark);
+      const groups = new Map();
+      scene.traverse(o => {
+        if (!o.isMesh || o.isInstancedMesh || excluded.has(o) || o.userData.noMerge) return;
+        const m = o.material;
+        if (!m || Array.isArray(m) || m.transparent || m.vertexColors) return;
+        let p = o.parent, blocked = false;
+        while (p) { if (p.userData && p.userData.noMerge) { blocked = true; break; } p = p.parent; }
+        if (blocked) return;
+        mergeStats.before++;
+        const key = [m.type, m.color ? m.color.getHexString() : '', m.map ? m.map.uuid : '',
+          m.roughness, m.metalness, m.side, m.emissive ? m.emissive.getHexString() : ''].join('|');
+        if (!groups.has(key)) groups.set(key, {mat: m, geos: [], meshes: []});
+        let geo = o.geometry.clone();
+        if (geo.index) geo = geo.toNonIndexed();
+        for (const name of Object.keys(geo.attributes))
+          if (!['position', 'normal', 'uv'].includes(name)) geo.deleteAttribute(name);
+        if (!geo.attributes.uv) {
+          const n = geo.attributes.position.count;
+          geo.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(n * 2), 2));
+        }
+        geo.applyMatrix4(o.matrixWorld);
+        groups.get(key).geos.push(geo);
+        groups.get(key).meshes.push(o);
+      });
+      for (const {mat, geos, meshes} of groups.values()) {
+        if (geos.length < 2) continue;
+        const merged = mergeGeometries(geos, false);
+        if (!merged) continue;
+        const mesh = new THREE.Mesh(merged, mat);
+        mesh.castShadow = !isMobile; mesh.receiveShadow = true;
+        mesh.userData.noMerge = true;
+        scene.add(mesh);
+        meshes.forEach(o => { if (o.parent) o.parent.remove(o); });
+        mergeStats.mergedMeshes += meshes.length;
+      }
+      let count = 0; scene.traverse(o => { if (o.isMesh) count++; });
+      mergeStats.after = count;
+    }
+
+    // ---- Qualidade real: detalhe, multidão, fumaça, pombas ----
+    const crowdFull = crowd.map(g => g.n);
+    window.__v3Quality = q => {
+      const factor = [0.5, 0.75, 1, 1][q];
+      crowd.forEach((g, i) => {
+        const n = Math.max(2, Math.round(crowdFull[i] * factor));
+        g.body.count = n; g.head.count = n; if (g.extra) g.extra.count = n;
+      });
+      smoke.count = [16, 28, 42, 42][q];
+      doves.visible = q > 0;
+      dust.visible = q > 0;
+      v3Detail.visible = q > 0;
+    };
+
+    // ---- Animação v3 ----
+    const routePoint = (route, dist) => {
+      let total = 0; const lens = [];
+      for (let i = 0; i < route.length - 1; i++) {
+        const l = Math.hypot(route[i + 1][0] - route[i][0], route[i + 1][1] - route[i][1]);
+        lens.push(l); total += l;
+      }
+      let d = ((dist % (total * 2)) + total * 2) % (total * 2);
+      const back = d > total; if (back) d = total * 2 - d;
+      let s = 0; while (s < lens.length - 1 && d > lens[s]) { d -= lens[s]; s++; }
+      const t = lens[s] ? d / lens[s] : 0;
+      const x = route[s][0] + (route[s + 1][0] - route[s][0]) * t;
+      const z = route[s][1] + (route[s + 1][1] - route[s][1]) * t;
+      const ry = Math.atan2((route[s + 1][0] - route[s][0]) * (back ? -1 : 1),
+                            (route[s + 1][1] - route[s][1]) * (back ? -1 : 1));
+      return {x, z, ry};
+    };
+    let v3Clock = 0;
+    const smokeDummy = new THREE.Object3D();
+    window.__v3Update = (dt, now) => {
+      v3Clock += dt;
+      // fumaça do altar
+      for (let i = 0; i < smoke.count; i++) {
+        const t = (v3Clock * .045 + i / smoke.count) % 1;
+        smokeDummy.position.set(12 + t * 9 + Math.sin(t * 9 + i) * 1.2,
+          25 + t * 26, 12 + Math.cos(t * 7 + i) * 1.1);
+        const sc = .5 + t * 2.1;
+        smokeDummy.scale.set(sc, sc * .8, sc);
+        smokeDummy.rotation.set(0, i, 0);
+        smokeDummy.updateMatrix();
+        smoke.setMatrixAt(i, smokeDummy.matrix);
+      }
+      smoke.instanceMatrix.needsUpdate = true;
+      if (v3Detail.userData.fire)
+        v3Detail.userData.fire.scale.set(1, .9 + Math.sin(now * .012) * .16, 1);
+      // gestos discretos das figuras paradas
+      for (const f of v3Animated) {
+        const L = f.userData.limbs; if (!L) continue;
+        const ph = now * .0011 + f.userData.gesturePhase;
+        L.armL.rotation.x = f.userData.baseArmL + Math.sin(ph) * .14;
+        L.armR.rotation.x = f.userData.baseArmR + Math.cos(ph * .9) * .14;
+      }
+      for (const f of staticPeople) {
+        const L = f.userData.limbs; if (!L) continue;
+        L.armR.rotation.x = Math.sin(now * .0013 + f.userData.gesturePhase) * .18;
+      }
+      // caravana de jumentos pelo Tiropeon e rua sul
+      caravanAnimals.forEach((d, i) => {
+        const p = routePoint(caravanRoute, v3Clock * 2.1 - i * 4.6);
+        d.position.set(p.x, groundHeight(p.x, p.z) + .08 + Math.abs(Math.sin(v3Clock * 5 + i)) * .05, p.z);
+        d.rotation.y = p.ry;
+      });
+      // carro de bois na rua da Cidade Baixa
+      {
+        const p = routePoint([[-26, 96], [76, 96]], v3Clock * 1.5);
+        oxCart.position.set(p.x, groundHeight(p.x, p.z) + .08, p.z);
+        oxCart.rotation.y = p.ry;
+      }
+      // pombas sobre o Templo
+      if (doves.visible) {
+        for (let i = 0; i < 24; i++) {
+          const a = v3Clock * .22 + i * .62, r = 34 + (i % 5) * 7;
+          smokeDummy.position.set(12 + Math.cos(a) * r, 44 + Math.sin(v3Clock * .8 + i) * 3.5, -20 + Math.sin(a) * r);
+          smokeDummy.rotation.set(Math.PI / 2.4, -a, 0);
+          smokeDummy.scale.setScalar(1);
+          smokeDummy.updateMatrix();
+          doves.setMatrixAt(i, smokeDummy.matrix);
+        }
+        doves.instanceMatrix.needsUpdate = true;
+      }
+      // lamparinas ao amanhecer/entardecer; água viva
+      const mins = window.__sunMinutes || 585;
+      lamps.visible = mins < 405 || mins > 1065;
+      matWater.color.set('#3b7378').offsetHSL(0, 0, Math.sin(now * .0016) * .025);
+      dust.rotation.y = now * .000004;
+      if (window.__jesusBeacon) window.__jesusBeacon.position.y = window.__jesusBeaconY + Math.sin(now * .003) * .45;
+      // LOD das figuras: detalhe facial/mãos/pernas só de perto
+      if (!window.__lodTick || now - window.__lodTick > 600) {
+        window.__lodTick = now;
+        const lod = f => {
+          if (!f.userData.detailParts) return;
+          const near = camera.position.distanceTo(f.position) < 95;
+          for (const part of f.userData.detailParts) part.visible = near;
+        };
+        v3Animated.forEach(lod); staticPeople.forEach(lod);
+        walkers.forEach(w => lod(w.fig));
+      }
+    };
+
+    // ---- Auditoria exposta p/ validação ----
+    window.__hierosolymaAudit = () => {
+      let meshes = 0, instanced = 0, instances = 0;
+      scene.traverse(o => {
+        if (o.isMesh) meshes++;
+        if (o.isInstancedMesh) { instanced++; instances += o.count; }
+      });
+      return {
+        version: '3.5', ready: !!window.__hierosolymaReady,
+        meshes, instancedMeshes: instanced, instances,
+        drawCalls: renderer.info.render.calls,
+        triangles: renderer.info.render.triangles,
+        walkers: walkers.length, animatedFigures: v3Animated.length,
+        crowdGroups: crowd.map(g => g.body.count),
+        shabbat: !!window.__shabbat,
+        antipasPos: antipasFig.position.toArray().map(v => Math.round(v * 10) / 10),
+        jesusPos: window.__jesusPos, essenePos: window.__essenePos,
+        jesusButton: !!document.getElementById('btn-jesus'),
+        merge: mergeStats,
+        cameras: Object.keys(cams),
+        groundSamples: [[-124, 34], [-86, -74], [86, -96], [-34, 132], [168, 38]]
+          .map(([x, z]) => Math.round(groundHeight(x, z) * 10) / 10)
+      };
+    };
+
+    // Loop
+    let last = performance.now(), frames = 0, fpsLast = performance.now();
+    const fpsEl = document.getElementById('fps-counter');
+    function animate(now) {
+      requestAnimationFrame(animate);
+      try {
+      const rawDt = Math.min(0.05, (now - last) / 1000); last = now;
+      const dt = paused ? 0 : rawDt * speed;
+
+      updateCrowd(dt);
+      walkers.forEach(w => {
+        w.t += w.dir * w.speed * dt;
+        if (w.t > 1) { w.t = 1; w.dir = -1; }
+        if (w.t < 0) { w.t = 0; w.dir = 1; }
+        const x = THREE.MathUtils.lerp(w.p.ax, w.p.bx, w.t);
+        const z = THREE.MathUtils.lerp(w.p.az, w.p.bz, w.t) + w.lane * 0.25;
+        const walkY = w.p.y > 0 ? w.p.y : groundHeight(x,z)+0.08;
+        const phase = now * 0.0045 + w.t * 60;
+        w.fig.position.set(x, walkY + Math.abs(Math.sin(phase)) * 0.04, z);
+        w.fig.rotation.y = Math.atan2((w.p.bx - w.p.ax) * w.dir, (w.p.bz - w.p.az) * w.dir);
+        const L = w.fig.userData.limbs;
+        if (L) { const sw = Math.sin(phase) * .5;
+          L.legL.rotation.x = sw; L.legR.rotation.x = -sw;
+          L.armL.rotation.x = -sw * .7; L.armR.rotation.x = sw * .7; }
+      });
+
+      const bob = Math.sin(now * 0.003) * 0.8;
+      pilateBeacon.position.y = palaceGround + 19.5 + bob;
+      antipasBeacon.position.y = groundHeight(-88, 20) + 6.6 + bob;
+
+      if (camAnim) { window.__lastCamNow = window.__lastCamNow || now;
+        camAnim.prog += Math.min(.25, (now - (window.__lastCamNow || now)) / 1000) * 1.5; window.__lastCamNow = now;
+        const k = THREE.MathUtils.smoothstep(Math.min(1, camAnim.prog), 0, 1);
+        camera.position.lerpVectors(camAnim.sp, camAnim.ep, k);
+        controls.target.lerpVectors(camAnim.st, camAnim.et, k);
+        if (camAnim.prog >= 1) camAnim = null;
+      }
+
+      if (window.__v3Update) window.__v3Update(dt, now);
+      controls.update();
+      renderer.render(scene, camera);
+      if (!window.__hierosolymaReady) window.__hierosolymaReady = true;
+
+      frames++;
+      if (now - fpsLast >= 500) {
+        fpsEl.textContent = Math.round((frames * 1000) / (now - fpsLast));
+        frames = 0; fpsLast = now;
+      }
+      } catch (error) {
+        console.error('Hierosolyma animation failed:', error);
+        window.__showHierosolymaError && window.__showHierosolymaError('Falha no primeiro desenho / animação 3D', error && (error.stack || error.message) || error);
+      }
+    }
+    requestAnimationFrame(animate);
+    } catch (error) {
+      console.error('Hierosolyma initialization failed:', error);
+      window.__showHierosolymaError && window.__showHierosolymaError('Falha durante a montagem da cidade', error && (error.stack || error.message) || error);
+    }
+  </script>
+<style id="fix-horizontal">
+@media (max-height:520px) and (orientation:landscape){
+ html body #bottom-dock:has(>#mobile-more){box-sizing:border-box;left:max(8px,env(safe-area-inset-left))!important;right:max(8px,env(safe-area-inset-right))!important;width:auto!important;max-width:none!important;transform:none!important;justify-content:space-between;gap:5px;padding:5px;overflow:visible}
+ html body #bottom-dock:has(>#mobile-more)>.dock-group{display:none}
+ html body #bottom-dock:has(>#mobile-more)>.dock-group:first-child{display:flex;border:0;flex:1 1 auto;min-width:0;overflow:hidden}
+ html body #bottom-dock>#mobile-more{display:block!important;flex:0 0 auto;min-width:72px;min-height:38px;font-size:12px;font-weight:700;color:#f2d59b;background:#1b1611;border-color:#c49e5c}
+ html body #mobile-panel{display:none!important;position:fixed;z-index:80;left:auto;right:max(8px,env(safe-area-inset-right));top:8px;bottom:calc(64px + env(safe-area-inset-bottom));width:min(320px,52vw);max-height:none;box-sizing:border-box;overflow-y:auto;flex-direction:column;gap:6px;padding:10px;border-radius:14px;background:#19130ff7;border:1px solid #c49e5c}
+ html body #mobile-panel.open{display:flex!important}
+ html body #mobile-panel>*{flex:0 0 auto}
+ html body #mobile-panel button{display:block;width:100%;text-align:left;min-height:40px;padding:9px 11px;font-size:12px}
+ html body #mobile-panel #btn-cutaway{position:static;transform:none}
+ html body #mobile-panel .panel-heading{color:#f2d59b;font:700 11px Cinzel,serif;text-transform:uppercase;padding:5px 4px}
+ html body #mobile-panel .panel-row{display:flex;align-items:center;gap:8px;color:#e5d8c3;font-size:12px}
+ html body #mobile-panel input[type=range]{flex:1;min-width:80px}
+}
+</style>
+</body>
+</html>
