@@ -1,8 +1,6 @@
-/* Service worker das Maquetes vivas.
-   - Guarda todos os arquivos no aparelho na primeira visita (uso sem internet).
-   - Depois serve do cache na hora e atualiza em segundo plano (as mudanças aparecem na abertura seguinte).
-   Ao trocar os arquivos das cidades, aumente VERSAO para forçar um novo download completo. */
-const VERSAO = 'v4';
+/* Service worker das Maquetes Vivas.
+   v5: força a renovação do Atlas, das nove cidades e do botão de retorno. */
+const VERSAO = 'v5';
 const CACHE = 'maquetes-' + VERSAO;
 
 const NUCLEO = [
