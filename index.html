@@ -64,20 +64,39 @@ h1{font-weight:400;font-size:clamp(30px,4vw,48px);margin:7px 0;color:#f0dfb8}
  .timeline-label{display:block;margin:6px 0}
  .track{width:100%}
 }
+
+/* Painel de alternância entre as cidades */
+.city-panel{position:absolute;z-index:8;left:2%;top:calc(2.5% + 43px);width:min(270px,48%);max-height:72%;overflow:auto;background:rgba(239,224,190,.97);color:#382819;border:1px solid #947445;box-shadow:0 8px 24px #21170e66;padding:10px;font-family:Georgia,serif}
+.city-panel[hidden]{display:none}
+.city-panel-head{display:flex;align-items:center;justify-content:space-between;gap:8px;padding-bottom:8px;border-bottom:1px solid #b99b6c;margin-bottom:7px;letter-spacing:.06em;text-transform:uppercase;font-size:12px}
+.city-panel-close{border:1px solid #947445;background:#49351f;color:#f1dfb7;width:27px;height:27px;font-size:19px;line-height:1;cursor:pointer}
+.city-list{display:grid;gap:5px}
+.city-choice{display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;text-align:left;border:1px solid #c4aa7d;background:#f7ecd5;color:#382819;padding:8px;font:12px Arial,sans-serif;cursor:pointer}
+.city-choice small{font-size:10px;color:#796344;white-space:nowrap}
+.city-choice:hover,.city-choice:focus-visible{background:#e4cf9f;outline:2px solid #947445}
+.city-choice.active{background:#49351f;color:#f1dfb7;border-color:#49351f}
+.city-choice.active small{color:#e4cf9f}
+@media(max-width:650px){.city-panel{top:calc(2% + 35px);left:2%;width:min(245px,68%);max-height:68%;padding:7px}.city-panel-head{font-size:11px}.city-choice{padding:7px;font-size:11px}.city-choice small{font-size:9px}.tools{max-width:96%;gap:4px}.tool{font-size:10px;padding:6px 7px}}
+
 </style>
 </head>
 <body>
 <header>
  <div class="kicker">Atlas histórico interativo</div>
  <h1>Cidades Eternas</h1>
- <p class="subtitle">O mundo como palco de oito histórias — da Antiguidade ao século XIX</p>
+ <p class="subtitle">O mundo como palco de nove histórias — da Antiguidade ao século XIX</p>
 </header>
 <main class="shell">
  <div class="map" id="map">
   <div class="tools">
    <button class="tool primary" id="all">✦ Todas as cidades</button>
+   <button class="tool" id="toggleCities" aria-expanded="false" aria-controls="cityPanel">☷ Alternar cidades</button>
    <button class="tool" id="reset">Reiniciar mapa</button>
   </div>
+  <aside class="city-panel" id="cityPanel" aria-label="Lista de cidades" hidden>
+   <div class="city-panel-head"><strong>As nove cidades</strong><button class="city-panel-close" id="closeCities" aria-label="Fechar lista">×</button></div>
+   <div class="city-list" id="cityList"></div>
+  </aside>
   <div class="brand">Orbis Terrarum · Atlas das Cidades Eternas</div>
 
   <!-- Coordenadas calibradas diretamente sobre a arte enviada (2000 × 1333). -->
@@ -89,6 +108,7 @@ h1{font-weight:400;font-size:clamp(30px,4vw,48px);margin:7px 0;color:#f0dfb8}
   <button class="marker lbl-down" data-id="atenas" style="left:56.6%;top:39.6%" aria-label="Atenas"><span class="dot"></span><span class="name">Atenas</span></button>
   <button class="marker lbl-up" data-id="constantinopla" style="left:58.0%;top:38.0%" aria-label="Constantinopla"><span class="dot"></span><span class="name">Constantinopla</span></button>
   <button class="marker" data-id="jerusalem" style="left:61.8%;top:42.6%" aria-label="Jerusalém"><span class="dot"></span><span class="name">Jerusalém</span></button>
+  <button class="marker flip lbl-down" data-id="tebas" style="left:63.0%;top:47.2%" aria-label="Tebas"><span class="dot"></span><span class="name">Tebas</span></button>
 
   <section class="card" id="card" aria-live="polite">
    <div class="cardhead"><div><div class="era" id="cardEra"></div><h2 id="cardTitle"></h2></div><button class="close" id="close" aria-label="Fechar">×</button></div>
@@ -108,12 +128,13 @@ h1{font-weight:400;font-size:clamp(30px,4vw,48px);margin:7px 0;color:#f0dfb8}
  </div>
  <button class="reset" id="clear">Limpar filtro</button>
 </nav>
-<footer class="footer">Oito maquetes, oito sociedades — e nenhuma delas parada no tempo.</footer>
+<footer class="footer">Nove maquetes, nove sociedades — e nenhuma delas parada no tempo.</footer>
 <script>
 (()=>{
 const cities={
  atenas:{title:'Atenas Clássica',era:'431 a.C. · Antiguidade',period:'ancient',text:'A cidade de Péricles: Acrópole, Ágora, Pnyx e o Pireu ligado pelas Longas Muralhas.',url:'cidades/atenas.html'},
  jerusalem:{title:'Hierosolyma Aeterna',era:'c. 30 d.C. · Antiguidade',period:'ancient',text:'Jerusalém do Segundo Templo, sob domínio romano: o Templo de Herodes, a Fortaleza Antônia e a cidade no tempo de Pôncio Pilatos.',url:'cidades/jerusalem.html'},
+ tebas:{title:'Waset Aeterna',era:'c. 1350 a.C. · XVIII Dinastia',period:'ancient',text:'Tebas no apogeu de Amenhotep III: Karnak, Luxor, o Nilo, os Colossos de Mêmnon e as necrópoles da margem oeste.',url:'cidades/tebas.html'},
  roma:{title:'Roma Aeterna',era:'117 d.C. · Antiguidade',period:'ancient',text:'A capital imperial no reinado de Trajano: fóruns monumentais, sete colinas e o Tibre vivo.',url:'cidades/roma.html'},
  cordoba:{title:'Córdoba Califal',era:'c. 970 · Idade Média',period:'medieval',text:'O apogeu de Al-Andalus sob Al-Hakam II: a Grande Mesquita e Madīnat al-Zahrā.',url:'cidades/cordoba.html'},
  tenochtitlan:{title:'Tenochtitlán',era:'1519 · Época pré-colombiana',period:'early',text:'A metrópole lacustre de Motecuhzoma II, com chinampas, canais, calçadas e o recinto cerimonial.',url:'cidades/tenochtitlan.html'},
@@ -121,12 +142,32 @@ const cities={
  paris:{title:'Paris Éternelle',era:'1680 · Época moderna',period:'early',text:'Paris no reinado de Luís XIV: o Sena, as ilhas, pontes, mercados e bairros da cidade barroca.',url:'cidades/paris.html'},
  rio:{title:'Urbs Fluminensis',era:'1880 · Século XIX',period:'modern',text:'O Rio imperial do Segundo Reinado: bondes, cais, praças e bairros em transformação.',url:'cidades/rio.html'}
 };
+const cityPanel=document.getElementById('cityPanel');
+const cityList=document.getElementById('cityList');
+const toggleCities=document.getElementById('toggleCities');
+Object.entries(cities).forEach(([id,c])=>{
+ const item=document.createElement('button');
+ item.type='button';item.className='city-choice';item.dataset.id=id;
+ item.innerHTML=`<span>${c.title}</span><small>${c.era}</small>`;
+ item.addEventListener('click',()=>{
+  const marker=document.querySelector(`.marker[data-id="${id}"]`);
+  if(marker){marker.click();cityPanel.hidden=true;toggleCities.setAttribute('aria-expanded','false');toggleCities.classList.remove('primary');}
+ });
+ cityList.appendChild(item);
+});
+toggleCities.addEventListener('click',()=>{
+ cityPanel.hidden=!cityPanel.hidden;
+ toggleCities.setAttribute('aria-expanded',String(!cityPanel.hidden));
+ toggleCities.classList.toggle('primary',!cityPanel.hidden);
+});
+document.getElementById('closeCities').addEventListener('click',()=>{cityPanel.hidden=true;toggleCities.setAttribute('aria-expanded','false');toggleCities.classList.remove('primary')});
 const markers=[...document.querySelectorAll('.marker')],card=document.getElementById('card');
 const era=document.getElementById('cardEra'),title=document.getElementById('cardTitle'),desc=document.getElementById('cardText'),link=document.getElementById('cardLink');
-function close(){card.classList.remove('open');markers.forEach(m=>m.classList.remove('active'))}
+function close(){card.classList.remove('open');markers.forEach(m=>m.classList.remove('active'));document.querySelectorAll('.city-choice').forEach(x=>x.classList.remove('active'))}
 markers.forEach(m=>m.addEventListener('click',()=>{
  const c=cities[m.dataset.id];if(!c)return;
  markers.forEach(x=>x.classList.toggle('active',x===m));
+ document.querySelectorAll('.city-choice').forEach(x=>x.classList.toggle('active',x.dataset.id===m.dataset.id));
  era.textContent=c.era;title.textContent=c.title;desc.textContent=c.text;link.href=c.url;card.classList.add('open');
 }));
 document.getElementById('close').addEventListener('click',close);
