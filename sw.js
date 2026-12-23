@@ -2,7 +2,7 @@
    - Guarda todos os arquivos no aparelho na primeira visita (uso sem internet).
    - Depois serve do cache na hora e atualiza em segundo plano (as mudanças aparecem na abertura seguinte).
    Ao trocar os arquivos das cidades, aumente VERSAO para forçar um novo download completo. */
-const VERSAO = 'v2';
+const VERSAO = 'v3';
 const CACHE = 'maquetes-' + VERSAO;
 
 const NUCLEO = [
@@ -22,7 +22,8 @@ const NUCLEO = [
   'lib/fonts/eb-garamond-latin-wght-italic.woff2', 'lib/fonts/eb-garamond-latin-ext-wght-italic.woff2'
 ];
 const CIDADES = [
-  'cidades/atenas.html', 'cidades/roma.html', 'cidades/cordoba.html', 'cidades/tenochtitlan.html',
+  'cidades/atenas.html', 'cidades/jerusalem.html', 'cidades/roma.html',
+  'cidades/cordoba.html', 'cidades/tenochtitlan.html',
   'cidades/constantinopla.html', 'cidades/paris.html', 'cidades/rio.html'
 ];
 
