@@ -1,6 +1,6 @@
 /* Service worker das Maquetes Vivas.
    v8: atualiza a aba mínima de retorno ao Atlas. */
-const VERSAO = 'v8';
+const VERSAO = 'v9';
 const CACHE = 'maquetes-' + VERSAO;
 
 const NUCLEO = [

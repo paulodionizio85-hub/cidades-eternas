@@ -4,6 +4,14 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#17130e">
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png">
+<link rel="icon" type="image/png" sizes="512x512" href="./icons/icon-512.png">
+<link rel="apple-touch-icon" href="./icons/apple-touch-icon.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Cidades Eternas">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>Cidades Eternas — Atlas Histórico Interativo</title>
 <style>
 :root{--ink:#332417;--paper:#ead9b2;--gold:#c39a58;--dark:#17130e}
@@ -181,6 +189,21 @@ document.getElementById('all').addEventListener('click',()=>filter('all'));
 document.getElementById('clear').addEventListener('click',()=>filter('all'));
 document.getElementById('reset').addEventListener('click',()=>{filter('all');close()});
 })();
+</script>
+
+<script>
+/* Registro do aplicativo instalável e suporte offline */
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', function () {
+    navigator.serviceWorker.register('./sw.js', { scope: './' })
+      .then(function (registration) {
+        registration.update().catch(function () {});
+      })
+      .catch(function (error) {
+        console.warn('Falha ao registrar o suporte offline:', error);
+      });
+  });
+}
 </script>
 </body>
 </html>
