@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <meta name="description" content="Urbs Fluminensis: maquete viva e interativa do Rio de Janeiro imperial em 1880, com ritmos urbanos por hora, eventos causais, lugares, roteiros e cortes internos." />
   <meta name="theme-color" content="#18130f" />
-  <title>Urbs Fluminensis — Maquete Viva Imperial (1880) • v36.9 menu fecha</title>
+  <title>Urbs Fluminensis — Maquete Viva Imperial (1880) • v36.10 voltar às cidades</title>
   <style>
     @import url('https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;800&family=Inter:wght@400;500;600&display=swap');
 
@@ -309,6 +309,19 @@
     #loc-panel .loc-head span{font:700 11px Inter,sans-serif;letter-spacing:.08em;text-transform:uppercase;color:#dfb248}
     #loc-panel #loc-close{width:auto;min-width:96px;min-height:44px;margin:0;padding:10px 14px;text-align:center;font:700 14px Inter,sans-serif;color:#f3d7a4;border-color:#b8860b;background:#4a3319;touch-action:manipulation}
     #loc-btn{touch-action:manipulation}
+    /* ===== v36.10: botão ‹ Cidades — voltar à tela inicial (atlas) =====
+       Restaurado em 26/12/2026: existia só na versão publicada e se
+       perdeu ao atualizar o repositório com a v36.9. Pílula na borda
+       esquerda em meia altura, como na foto de Paulo; com o painel
+       Locais aberto ela passa para ao lado do botão Locais, sem
+       ficar sob o painel nem sobre a descrição à direita. Sem
+       transição: no aparelho fraco a animação atrasa e a pílula
+       fica sobre o painel; a troca de posição é imediata. Atrás da
+       tela de abertura (z 10000) e da intro (z 60); some no Caminhar. */
+    #btn-cidades{position:fixed;left:0;top:50%;transform:translateY(-50%);z-index:42;display:flex;align-items:center;min-height:44px;padding:11px 16px 11px 12px;border:1px solid #b8860b;border-left:none;border-radius:0 999px 999px 0;background:rgba(20,14,10,.94);color:#f3d7a4;font:700 14px Inter,sans-serif;text-decoration:none;box-shadow:0 8px 20px rgba(0,0,0,.45);touch-action:manipulation}
+    #btn-cidades:hover,#btn-cidades:focus-visible{background:#4a3319;color:#ffe9bd}
+    #loc-panel.open ~ #btn-cidades{top:calc(100vh - 114px);transform:translateX(107px)}
+    body.v364-walking #btn-cidades{display:none}
   </style>
 </head>
 <body>
@@ -342,6 +355,7 @@
   </div>
   <button id="loc-btn" type="button" aria-haspopup="true" aria-expanded="false" aria-controls="loc-panel">📍 Locais</button>
   <div id="loc-panel" role="menu" aria-label="Locais"><div class="loc-head"><span>📍 Locais</span><button id="loc-close" type="button" aria-label="Fechar menu de locais">✕ Fechar</button></div></div>
+  <a id="btn-cidades" href="../index.html" aria-label="Voltar à tela inicial das Cidades Eternas">‹ Cidades</a>
 
   <div id="fatal-error-box" style="display:none;position:fixed;inset:16px;z-index:9999;background:#241410;color:#ffe4d6;border:2px solid #f87171;border-radius:12px;padding:18px;font-family:Inter,sans-serif;font-size:13px;line-height:1.5;max-height:85vh;overflow:auto;box-shadow:0 16px 40px rgba(0,0,0,0.85);">
     <div style="font-family:Cinzel,serif;font-size:16px;font-weight:700;color:#fca5a5;margin-bottom:8px;">Erro ao carregar a cena 3D</div>
