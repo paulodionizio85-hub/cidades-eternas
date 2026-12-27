@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <meta name="description" content="Urbs Fluminensis: maquete viva e interativa do Rio de Janeiro imperial em 1880, com ritmos urbanos por hora, eventos causais, lugares, roteiros e cortes internos." />
   <meta name="theme-color" content="#18130f" />
-  <title>Urbs Fluminensis — Maquete Viva Imperial (1880) • v36.10 voltar às cidades</title>
+  <title>Urbs Fluminensis — Maquete Viva Imperial (1880) • v36.12 sem entrada</title>
   <style>
     @import url('https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;800&family=Inter:wght@400;500;600&display=swap');
 
@@ -317,8 +317,16 @@
        ficar sob o painel nem sobre a descrição à direita. Sem
        transição: no aparelho fraco a animação atrasa e a pílula
        fica sobre o painel; a troca de posição é imediata. Atrás da
-       tela de abertura (z 10000) e da intro (z 60); some no Caminhar. */
-    #btn-cidades{position:fixed;left:0;top:50%;transform:translateY(-50%);z-index:42;display:flex;align-items:center;min-height:44px;padding:11px 16px 11px 12px;border:1px solid #b8860b;border-left:none;border-radius:0 999px 999px 0;background:rgba(20,14,10,.94);color:#f3d7a4;font:700 14px Inter,sans-serif;text-decoration:none;box-shadow:0 8px 20px rgba(0,0,0,.45);touch-action:manipulation}
+       tela de abertura (z 10000); some no Caminhar. v36.12
+       (26/12/2026): Paulo pediu para tirar a tela inicial
+       (painel de entrada) — a cidade abre direto, e o botão
+       fica visível desde a abertura, sem painel por cima.
+       v36.11 (26/12/2026): Paulo achou o botão grande e pediu o
+       mesmo tamanho do mapa de Tebas (Waset Aeterna publicada:
+       60x28px, fonte 11px, padding ~6px, raio ~8px, a 6px da
+       borda esquerda). Só o tamanho/forma muda; comportamento
+       idêntico ao da v36.10. */
+    #btn-cidades{position:fixed;left:6px;top:50%;transform:translateY(-50%);z-index:42;display:flex;align-items:center;justify-content:center;box-sizing:border-box;width:60px;height:28px;padding:5px 6px;border:1px solid #b8860b;border-radius:8px;background:rgba(20,14,10,.94);color:#f3d7a4;font:700 11px Inter,sans-serif;white-space:nowrap;text-decoration:none;box-shadow:0 4px 12px rgba(0,0,0,.45);touch-action:manipulation}
     #btn-cidades:hover,#btn-cidades:focus-visible{background:#4a3319;color:#ffe9bd}
     #loc-panel.open ~ #btn-cidades{top:calc(100vh - 114px);transform:translateX(107px)}
     body.v364-walking #btn-cidades{display:none}
@@ -10097,26 +10105,8 @@
       #walk-joystick { right:14px; bottom:calc(128px + env(safe-area-inset-bottom)); }
     }
     body.v25-hud-hidden .v25-actions, body.v25-hud-hidden #loc-btn, body.v25-hud-hidden #loc-panel { display:none !important; }
-    .v25-scrim { position:fixed; inset:0; z-index:60; display:none; align-items:flex-end; justify-content:center; padding:18px; background:linear-gradient(to top, rgba(10,7,5,.82), rgba(10,7,5,.18) 62%, transparent); }
-    .v25-scrim.open { display:flex; }
-    .v25-card { width:min(680px,100%); max-height:min(86vh,760px); overflow:auto; user-select:text; background:var(--v25-panel); border:1px solid var(--v25-line); border-radius:18px; padding:24px; box-shadow:0 24px 70px rgba(0,0,0,.72); backdrop-filter:blur(14px); }
     .v25-kicker { color:var(--v25-gold); font-size:11px; font-weight:700; letter-spacing:.16em; text-transform:uppercase; }
-    .v25-card h1, .v25-card h2 { font-family:Cinzel,serif; color:#f3d7a4; line-height:1.08; margin:7px 0 10px; }
-    .v25-card h1 { font-size:clamp(30px,6vw,52px); }
-    .v25-card h2 { font-size:clamp(23px,4vw,34px); }
-    .v25-card p, .v25-card li { color:#eadfc9; font-size:15px; line-height:1.58; }
-    .v25-card ul { margin:10px 0 10px 20px; }
-    .v25-card a { color:#f3d7a4; text-underline-offset:3px; }
-    .v25-hints { display:grid; grid-template-columns:repeat(3,1fr); gap:8px; margin:18px 0; }
-    .v25-hint { border:1px solid rgba(218,185,132,.28); border-radius:12px; padding:11px; background:rgba(255,243,224,.055); font-size:13px; line-height:1.42; color:#e7dac8; }
-    .v25-hint strong { display:block; color:#f6e2be; margin-bottom:3px; }
     .v25-row { display:flex; flex-wrap:wrap; gap:9px; align-items:center; margin-top:18px; }
-    .v25-primary { background:#c79a52 !important; color:#1c1510 !important; border-color:#f3d7a4 !important; font-weight:700 !important; padding:11px 16px !important; }
-    .v25-secondary { padding:11px 15px !important; }
-    .v25-status { margin-top:14px; color:#cdbb9e; font-size:13px; }
-    .v25-status::before { content:"●"; color:#d6a456; margin-right:7px; }
-    .v25-status.ready::before { color:#8fce7a; }
-    .v25-check { display:flex; gap:8px; align-items:center; color:#d6c4ac; font-size:13px; margin-top:14px; user-select:text; }
     .v25-panel { position:fixed; z-index:55; right:max(12px, env(safe-area-inset-right)); top:86px; width:min(420px,calc(100vw - 24px)); max-height:min(78vh,720px); overflow:auto; display:none; user-select:text; background:var(--v25-panel); border:1px solid var(--v25-line); border-radius:16px; padding:16px; box-shadow:0 20px 55px rgba(0,0,0,.68); backdrop-filter:blur(14px); }
     .v25-panel.open { display:block; }
     .v25-panel-head { display:flex; justify-content:space-between; gap:12px; align-items:flex-start; }
@@ -10141,10 +10131,6 @@
       .bottom-dock { display:grid; grid-template-columns:auto minmax(0,1fr); width:calc(100vw - 16px); bottom:max(8px, env(safe-area-inset-bottom)); }
       .bottom-dock .dock-group:first-child { grid-column:1 / -1; border-right:none; padding-right:0; }
       .bottom-dock .dock-group:last-child { min-width:0; overflow-x:auto; scrollbar-width:none; }
-      .v25-scrim { padding:10px; align-items:flex-end; }
-      .v25-card { padding:20px; border-radius:16px; }
-      .v25-hints { grid-template-columns:1fr; }
-      .v25-hint { padding:9px 11px; }
     }
     @media (prefers-reduced-motion:reduce) {
       *, *::before, *::after { animation-duration:.01ms !important; transition-duration:.01ms !important; scroll-behavior:auto !important; }
@@ -10168,24 +10154,7 @@
     <button id="btn-walk-exit" type="button">Sair</button>
   </div>
 
-  <section id="v25-intro" class="v25-scrim" role="dialog" aria-modal="true" aria-labelledby="v25-intro-title">
-    <div class="v25-card">
-      <div class="v25-kicker">Rio de Janeiro • Segundo Reinado • 1880</div>
-      <h1 id="v25-intro-title">Urbs Fluminensis</h1>
-      <p>Uma maquete viva da capital do Império: o porto, o Paço, as ruas comerciais, os morros ainda de pé e o cotidiano de uma cidade onde a escravidão ainda era legal — oito anos antes da Abolição.</p>
-      <div class="v25-hints">
-        <div class="v25-hint"><strong>Explore</strong>Arraste para girar, use pinça ou rolagem para aproximar e toque nos monumentos.</div>
-        <div class="v25-hint"><strong>Observe o dia passar</strong>O relógio avança sozinho das 5h à meia-noite: porto, comércio, sessões, retorno aos bairros, teatro e boemia se sucedem — e um acontecimento puxa o outro.</div>
-        <div class="v25-hint"><strong>Siga um roteiro</strong>Comece pelo Centro do Poder ou busque um local pelo nome.</div>
-      </div>
-      <div class="v25-row">
-        <button id="v25-enter" class="v25-primary" type="button">Entrar na maquete</button>
-        <button id="v25-start-power" class="v25-secondary" type="button">👑 Começar pelo Centro do Poder</button>
-      </div>
-      <div id="v25-load-status" class="v25-status" role="status">Preparando a Corte de 1880…</div>
-      <label class="v25-check"><input id="v25-hide-intro" type="checkbox"> Não mostrar esta entrada nas próximas visitas</label>
-    </div>
-  </section>
+  <!-- v36.12: painel de entrada removido a pedido de Paulo — a cidade abre direto -->
 
   <section id="v25-search-panel" class="v25-panel" role="dialog" aria-modal="false" aria-labelledby="v25-search-title">
     <div class="v25-panel-head">
@@ -10233,14 +10202,13 @@
       <li><a href="https://riomemorias.com.br/pt/memoria/os-corticos-e-as-hospedarias" target="_blank" rel="noopener">Rio Memórias — cortiços e hospedarias na Cidade Nova, Saúde e Gamboa</a></li>
     </ul>
     <p><strong>Atalhos:</strong> <kbd>/</kbd> buscar · <kbd>?</kbd> sobre · <kbd>H</kbd> ocultar controles · <kbd>Espaço</kbd> pausar · <kbd>Esc</kbd> fechar.</p>
-    <div class="v25-row"><button id="v25-reopen-intro" type="button">Ver a entrada guiada</button></div>
   </section>
 
   <script>
   (() => {
     'use strict';
     const $ = (id) => document.getElementById(id);
-    const intro = $('v25-intro'), status = $('v25-load-status');
+    // v36.12: sem painel de entrada — nada a abrir/fechar na chegada
     const searchPanel = $('v25-search-panel'), aboutPanel = $('v25-about-panel');
     const searchInput = $('v25-search-input'), results = $('v25-search-results');
     const descriptions = {
@@ -10276,8 +10244,6 @@
 
     function setReady() {
       ready = true;
-      status.textContent = 'A maquete está pronta.';
-      status.classList.add('ready');
       buildIndex();
       openFromHash();
       // v32.3: sem pausa automática — a cidade nasce se movimentando
@@ -10289,27 +10255,10 @@
       const fatal = $('fatal-error-box');
       if (fatal && fatal.style.display === 'block') {
         clearInterval(readyTimer);
-        status.textContent = 'A cena 3D não carregou. Verifique a conexão e recarregue a página.';
+        // o aviso de falha mora no splash e na caixa de erro fatal
       }
     }, 400);
     setTimeout(() => clearInterval(readyTimer), 30000);
-
-    function closeIntro() {
-      intro.classList.remove('open');
-      try {
-        if ($('v25-hide-intro').checked) localStorage.setItem('urbs-fluminensis-hide-intro', '1');
-      } catch (_) {}
-    }
-    let hideIntro = false;
-    try { hideIntro = localStorage.getItem('urbs-fluminensis-hide-intro') === '1'; } catch (_) {}
-    if (!hideIntro) intro.classList.add('open');
-    $('v25-enter').addEventListener('click', closeIntro);
-    $('v25-reopen-intro').addEventListener('click', () => { aboutPanel.classList.remove('open'); intro.classList.add('open'); });
-    $('v25-start-power').addEventListener('click', () => {
-      closeIntro();
-      const start = () => { const b = $('btn-poder'); if (b && !b.classList.contains('active')) b.click(); };
-      if (ready) start(); else window.addEventListener('urbs:ready', start, { once:true });
-    });
 
     function togglePanel(panel, focusEl) {
       const willOpen = !panel.classList.contains('open');
@@ -10378,7 +10327,7 @@
       if (!m) return;
       const key = decodeURIComponent(m[1]);
       const btn = document.querySelector('[data-cam="' + CSS.escape(key) + '"]');
-      if (btn) { currentKey = key; btn.click(); intro.classList.remove('open'); }
+      if (btn) { currentKey = key; btn.click(); }
     }
     $('v25-copy-link').addEventListener('click', async () => {
       const url = location.href.split('#')[0] + '#local=' + encodeURIComponent(currentKey);
@@ -10425,7 +10374,6 @@
       if (e.key === 'Escape') {
         searchPanel.classList.remove('open'); aboutPanel.classList.remove('open');
         const loc = $('loc-panel'); if (loc) loc.classList.remove('open');
-        if (intro.classList.contains('open')) closeIntro();
         return;
       }
       if (typing || e.metaKey || e.ctrlKey || e.altKey) return;
